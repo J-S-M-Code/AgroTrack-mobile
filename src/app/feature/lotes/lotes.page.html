@@ -196,25 +196,27 @@
     </ion-fab>
   }
 
-  <ion-modal [isOpen]="isFiltrosOpen" (didDismiss)="cerrarModalFiltros()" [initialBreakpoint]="0.58" [breakpoints]="[0, 0.58, 0.85]">
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isFiltrosOpen"
+    (didDismiss)="cerrarModalFiltros()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
     <ng-template>
-      <ion-header class="ion-no-border">
-        <ion-toolbar>
-          <ion-title>Filtrar Lotes</ion-title>
-          <ion-buttons slot="end">
-            <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
-              <ion-icon slot="icon-only" name="close"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
+      <div class="agro-act-sheet">
+        <div class="filter-sheet-head">
+          <strong>Filtrar Lotes</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
 
-      <ion-content class="ion-padding">
         <ion-list class="filter-modal-list" lines="full">
           <ion-item>
             <ion-select
               label="Categoría"
               labelPlacement="stacked"
+              interface="popover"
               placeholder="Todas"
               [value]="selectedMainCategory"
               (ionChange)="onMainCategoryChange($event.detail.value)">
@@ -234,6 +236,7 @@
               <ion-select
                 label="Instalación / Tipo Ganadero"
                 labelPlacement="stacked"
+                interface="popover"
                 placeholder="Todos"
                 [value]="selectedSubType"
                 (ionChange)="selectedSubType = $event.detail.value; aplicarFiltros()">
@@ -246,10 +249,11 @@
             </ion-item>
           }
 
-          <ion-item>
+          <ion-item lines="none">
             <ion-select
               label="Estado"
               labelPlacement="stacked"
+              interface="popover"
               placeholder="Todos"
               [value]="selectedState"
               (ionChange)="selectedState = $event.detail.value; aplicarFiltros()">
@@ -261,12 +265,19 @@
         </ion-list>
 
         <div class="modal-actions-footer">
-          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">Aplicar Filtros</ion-button>
-          <ion-button expand="block" fill="outline" color="danger" (click)="limpiarFiltros(); cerrarModalFiltros()">
+          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">
+            Ver Resultados ({{ filteredLotes.length }})
+          </ion-button>
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            [disabled]="cantidadFiltrosActivos === 0"
+            (click)="limpiarFiltros(); cerrarModalFiltros()">
             Limpiar Filtros
           </ion-button>
         </div>
-      </ion-content>
+      </div>
     </ng-template>
   </ion-modal>
 </ion-content>

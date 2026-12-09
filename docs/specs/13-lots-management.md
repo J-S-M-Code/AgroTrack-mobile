@@ -159,7 +159,7 @@ src/app/feature/lotes/
    - En modo edición (`/lotes/editar/:id`), precarga valores existentes y conserva `originalPolygonCoords`.
 2. **Minimapa Geoman (`#mapa-lote-form`):**
    - Muestra el perímetro de la finca activa y los demás lotes existentes como capa visual de referencia (no superposición).
-   - Herramientas `@geoman-io/leaflet-geoman-free` adaptadas a móvil: trazar polígono libre, rectángulo, editar vértices en vivo y botón *"Restaurar polígono original"* en edición.
+   - Herramientas `@geoman-io/leaflet-geoman-free` adaptadas a móvil: trazar polígono libre (con deshacer último vértice/cierre manual), rectángulo, círculo (convertido a polígono de 64 vértices), editar vértices/radio en vivo y botón *"Restaurar"* en edición sobre minimapa ampliado (`clamp(390px, 56vh, 520px)`).
    - Recalcula `hectares` automáticamente en eventos `pm:create`, `pm:edit`, `pm:dragend`.
 3. **Feedback de Errores y Offline:**
    - Banner visible con errores geoespaciales retornados por el servidor.

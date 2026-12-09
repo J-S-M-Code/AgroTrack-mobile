@@ -132,3 +132,34 @@ export function calculatePolygonHectares(
   }
   return Math.abs((area * radius * radius) / 2.0) / 10000.0;
 }
+
+export function createCirclePolygonCoords(
+  centerLat: number,
+  centerLng: number,
+  radiusInMeters: number,
+  points = 64
+): Array<{ lat: number; lng: number }> {
+  const coords: Array<{ lat: number; lng: number }> = [];
+  const earthRadius = 6378137;
+  const lat = (centerLat * Math.PI) / 180;
+  const lng = (centerLng * Math.PI) / 180;
+  const d = radiusInMeters / earthRadius;
+
+  for (let i = 0; i < points; i++) {
+    const angle = (Math.PI * 2 * i) / points;
+    const ptLat = Math.asin(
+      Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(angle)
+    );
+    const ptLng =
+      lng +
+      Math.atan2(
+        Math.sin(angle) * Math.sin(d) * Math.cos(lat),
+        Math.cos(d) - Math.sin(lat) * Math.sin(ptLat)
+      );
+    coords.push({
+      lat: (ptLat * 180) / Math.PI,
+      lng: (ptLng * 180) / Math.PI,
+    });
+  }
+  return coords;
+}

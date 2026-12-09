@@ -192,6 +192,68 @@
     </div>
   }
 
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isMenuAccionesOpen"
+    (didDismiss)="onMenuAccionesDismiss()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      @if (lote) {
+        <div class="agro-act-sheet">
+          <div class="agro-act-header">
+            Lote: <strong>{{ lote.name }}</strong>
+          </div>
+
+          <div class="agro-act-list">
+            @if (canEditLot) {
+              <button
+                type="button"
+                class="agro-act-btn"
+                (click)="ejecutarAccionMenu('editar')">
+                <span class="agro-act-ico green">
+                  <ion-icon name="create-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Editar Lote</strong>
+                  <small>Modificar datos técnicos o perímetro</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            @if (canDeleteLot) {
+              <button
+                type="button"
+                class="agro-act-btn danger"
+                (click)="ejecutarAccionMenu('eliminar')">
+                <span class="agro-act-ico red">
+                  <ion-icon name="trash-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Eliminar Lote</strong>
+                  <small>Dar de baja confirmando nombre del lote</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+          </div>
+
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            shape="round"
+            class="agro-act-cancel"
+            (click)="cerrarMenuAcciones()">
+            <ion-icon slot="start" name="close"></ion-icon>
+            Cancelar
+          </ion-button>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+
   <ion-modal [isOpen]="isEliminarModalOpen" (didDismiss)="cerrarModalEliminar()" [initialBreakpoint]="0.62" [breakpoints]="[0, 0.62, 0.85]">
     <ng-template>
       <ion-header class="ion-no-border">

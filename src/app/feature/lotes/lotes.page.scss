@@ -11,7 +11,8 @@
 }
 .page-body { padding: 14px 14px 88px; }
 .lots-list { gap: 12px; }
-.farm-context-banner, .card-top-row, .meta-row, .metrics-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.farm-context-banner, .card-top-row, .meta-row, .metrics-row, .filter-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.filter-sheet-head { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 1.02rem; color: #1e293b; }
 .farm-context-banner { margin-bottom: 12px; font-size: .84rem; color: #475569; }
 .farm-context-info, .lot-title-group, .active-filters-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .results-count { font-size: .78rem; font-weight: 600; color: #64748b; background: #e2e8f0; padding: 2px 8px; border-radius: 99px; }

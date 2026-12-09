@@ -5,7 +5,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, filter, switchMap, take, takeUntil } from 'rxjs/operators';
 import {
-  ActionSheetController,
   IonBackButton,
   IonButton,
   IonButtons,
@@ -111,11 +110,11 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
   private contextService = inject(ContextService);
   private networkService = inject(NetworkService);
   private syncService = inject(SyncService);
-  private actionSheetCtrl = inject(ActionSheetController);
   private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
 
   private destroy$ = new Subject<void>();
+  private accionPendienteMenu: (() => void) | null = null;
   private mapTimeout: ReturnType<typeof setTimeout> | null = null;
   private mapaLote: L.Map | undefined;
   private poligonoLayer: L.Polygon | undefined;
@@ -138,6 +137,7 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
   isLoading = true;
   errorMessage = '';
 
+  isMenuAccionesOpen = false;
   isEliminarModalOpen = false;
   eliminando = false;
   deleteErrorMessage = '';
@@ -241,6 +241,8 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
   }
 
   ionViewWillLeave(): void {
+    this.accionPendienteMenu = null;
+    this.isMenuAccionesOpen = false;
     this.isEliminarModalOpen = false;
   }
 
@@ -486,40 +488,38 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
     }
   }
 
-  async abrirMenuAcciones(): Promise<void> {
-    const buttons: any[] = [];
+  abrirMenuAcciones(): void {
+    if (!this.lote || (!this.canEditLot && !this.canDeleteLot)) return;
+    this.accionPendienteMenu = null;
+    this.isMenuAccionesOpen = true;
+    this.cdr.detectChanges();
+  }
 
-    if (this.canEditLot && this.lote) {
-      buttons.push({
-        text: 'Editar Lote',
-        icon: 'create-outline',
-        handler: () => {
-          this.editarLote();
-        },
-      });
+  cerrarMenuAcciones(): void {
+    this.accionPendienteMenu = null;
+    this.isMenuAccionesOpen = false;
+    this.cdr.detectChanges();
+  }
+
+  ejecutarAccionMenu(accion: 'editar' | 'eliminar'): void {
+    this.accionPendienteMenu = () => {
+      if (accion === 'editar') {
+        this.editarLote();
+      } else {
+        this.abrirModalEliminar();
+      }
+    };
+    this.isMenuAccionesOpen = false;
+    this.cdr.detectChanges();
+  }
+
+  onMenuAccionesDismiss(): void {
+    this.isMenuAccionesOpen = false;
+    if (this.accionPendienteMenu) {
+      const ejecutar = this.accionPendienteMenu;
+      this.accionPendienteMenu = null;
+      ejecutar();
     }
-
-    if (this.canDeleteLot) {
-      buttons.push({
-        text: 'Eliminar Lote',
-        role: 'destructive',
-        icon: 'trash-outline',
-        handler: () => {
-          this.abrirModalEliminar();
-        },
-      });
-    }
-
-    buttons.push({
-      text: 'Cancelar',
-      role: 'cancel',
-    });
-
-    const sheet = await this.actionSheetCtrl.create({
-      header: this.lote?.name || 'Opciones del Lote',
-      buttons,
-    });
-    await sheet.present();
   }
 
   editarLote(): void {

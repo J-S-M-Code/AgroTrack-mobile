@@ -139,6 +139,16 @@
               Rectángulo
             </ion-button>
 
+            <ion-button
+              size="small"
+              [fill]="drawingShape === 'Circle' ? 'solid' : 'outline'"
+              color="primary"
+              type="button"
+              (click)="iniciarDibujo('Circle')">
+              <ion-icon slot="start" name="radio-button-off-outline"></ion-icon>
+              Círculo
+            </ion-button>
+
             @if (poligonoListo) {
               <ion-button
                 size="small"
@@ -182,6 +192,14 @@
                 }
               </div>
             </div>
+          } @else if (drawingShape === 'Circle') {
+            <div class="drawing-hints">
+              <span>Toca el centro y arrastra hacia afuera para definir el círculo.</span>
+            </div>
+          } @else if (drawingShape === 'Rectangle') {
+            <div class="drawing-hints">
+              <span>Toca dos esquinas opuestas en el mapa para trazar el rectángulo.</span>
+            </div>
           }
 
           <div class="map-container">
@@ -191,7 +209,7 @@
           @if (poligonoListo) {
             <p class="edit-tip">
               <ion-icon name="create-outline"></ion-icon>
-              Puedes arrastrar los vértices blancos sobre el mapa para ajustar el perímetro.
+              {{ esCirculoDibujado ? 'Puedes mover el centro o arrastrar el borde blanco para ajustar el radio.' : 'Puedes arrastrar los vértices blancos sobre el mapa para ajustar el perímetro.' }}
             </p>
           }
         </ion-card-content>

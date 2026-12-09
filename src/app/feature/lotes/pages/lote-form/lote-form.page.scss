@@ -17,7 +17,7 @@
 .draw-toolbar { margin-bottom: 10px; }
 .drawing-hints { justify-content: space-between; margin-bottom: 10px; padding: 6px 10px; border-radius: 8px; background: #f8fafc; font-size: .78rem; color: #334155; }
 
-.map-container { position: relative; height: 290px; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
+.map-container { position: relative; height: clamp(390px, 56vh, 520px); border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
 .editor-map { width: 100%; height: 100%; z-index: 1; }
 .edit-tip { margin: 8px 0 0; font-size: .76rem; color: #0d8a5c; display: flex; align-items: center; gap: 5px; font-weight: 600; }
 

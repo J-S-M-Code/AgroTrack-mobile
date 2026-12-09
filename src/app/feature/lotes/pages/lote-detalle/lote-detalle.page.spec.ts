@@ -120,4 +120,15 @@ describe('LoteDetallePage', () => {
     component.confirmarEliminacion();
     expect(deleteLotSpy).toHaveBeenCalledWith('lot-1', 'f1', 'Unificación');
   });
+
+  it('opens action sheet modal and chains delete action on dismiss', () => {
+    expect(component.isMenuAccionesOpen).toBe(false);
+    component.abrirMenuAcciones();
+    expect(component.isMenuAccionesOpen).toBe(true);
+
+    component.ejecutarAccionMenu('eliminar');
+    expect(component.isMenuAccionesOpen).toBe(false);
+    component.onMenuAccionesDismiss();
+    expect(component.isEliminarModalOpen).toBe(true);
+  });
 });

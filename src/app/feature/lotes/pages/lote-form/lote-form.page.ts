@@ -32,6 +32,7 @@ import {
   createOutline,
   gridOutline,
   mapOutline,
+  radioButtonOffOutline,
   refreshOutline,
   shapesOutline,
   squareOutline,
@@ -56,6 +57,7 @@ import {
   SOIL_TYPE_OPTIONS,
   SoilType,
   calculatePolygonHectares,
+  createCirclePolygonCoords,
   getLotColorByType,
 } from '../../../../core/models/lot.model';
 
@@ -103,7 +105,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
   private map: L.Map | undefined;
   private farmPolygonLayer: L.Polygon | undefined;
   private referenceLotsGroup = new L.FeatureGroup();
-  private drawnPolygon: L.Polygon | null = null;
+  private drawnPolygon: L.Polygon | L.Circle | null = null;
 
   esEdicion = false;
   loteId = '';
@@ -120,9 +122,10 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
   originalPolygonCoords: [number, number][] = [];
   existingLotState: LotState | string = 'ACTIVE';
 
-  drawingShape: 'Polygon' | 'Rectangle' | null = null;
+  drawingShape: 'Polygon' | 'Rectangle' | 'Circle' | null = null;
   puntosDibujados: L.LatLng[] = [];
   poligonoListo = false;
+  esCirculoDibujado = false;
 
   soilOptions = SOIL_TYPE_OPTIONS;
 
@@ -152,6 +155,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
       createOutline,
       gridOutline,
       mapOutline,
+      radioButtonOffOutline,
       refreshOutline,
       shapesOutline,
       squareOutline,
@@ -358,7 +362,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
         drawMarker: false,
         drawPolyline: false,
         drawCircleMarker: false,
-        drawCircle: false,
+        drawCircle: true,
         editMode: true,
         dragMode: false,
         cutPolygon: false,
@@ -367,7 +371,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
       this.map.pm.removeControls();
 
       this.map.on('pm:create', (e: any) => {
-        const layer = e.layer as L.Polygon;
+        const layer = e.layer as L.Polygon | L.Circle;
         this.habilitarPoligonoEditable(layer);
       });
     }
@@ -442,7 +446,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     }
   }
 
-  iniciarDibujo(forma: 'Polygon' | 'Rectangle'): void {
+  iniciarDibujo(forma: 'Polygon' | 'Rectangle' | 'Circle'): void {
     if (!this.map || this.guardando) return;
     this.limpiarPoligonoDibujado(false);
     this.drawingShape = forma;
@@ -519,6 +523,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     this.drawingShape = null;
     this.puntosDibujados = [];
     this.poligonoListo = false;
+    this.esCirculoDibujado = false;
     (this.map as any)?.pm?.disableDraw();
 
     if (this.drawnPolygon) {
@@ -533,7 +538,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  private habilitarPoligonoEditable(layer: L.Polygon): void {
+  private habilitarPoligonoEditable(layer: L.Polygon | L.Circle): void {
     if (this.drawnPolygon && this.drawnPolygon !== layer) {
       (this.drawnPolygon as any).pm?.disable();
       this.drawnPolygon.remove();
@@ -543,6 +548,7 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     this.drawingShape = null;
     this.puntosDibujados = [];
     this.poligonoListo = true;
+    this.esCirculoDibujado = layer instanceof L.Circle;
     (this.map as any)?.pm?.disableDraw();
 
     (layer as any).pm.enable({
@@ -553,10 +559,16 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
 
     const recalcular = () => {
       if (!this.drawnPolygon) return;
-      const latlngs: any = this.drawnPolygon.getLatLngs();
-      const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
-      const ha = parseFloat(calculatePolygonHectares(ring).toFixed(2));
-      this.loteForm.controls.hectares.setValue(ha);
+      if (this.drawnPolygon instanceof L.Circle) {
+        const r = this.drawnPolygon.getRadius();
+        const ha = parseFloat(((Math.PI * r * r) / 10000.0).toFixed(2));
+        this.loteForm.controls.hectares.setValue(ha);
+      } else {
+        const latlngs: any = (this.drawnPolygon as L.Polygon).getLatLngs();
+        const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
+        const ha = parseFloat(calculatePolygonHectares(ring).toFixed(2));
+        this.loteForm.controls.hectares.setValue(ha);
+      }
       this.cdr.detectChanges();
     };
 
@@ -585,17 +597,37 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     if (!this.farmId || this.guardando) return;
 
     const raw = this.loteForm.getRawValue();
-    const latlngs: any = this.drawnPolygon.getLatLngs();
-    const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
+    let coords: number[][] = [];
+    let exactHectares = 0.01;
 
-    if (!ring || ring.length < 3) {
-      this.mensajeError = 'El polígono del lote debe tener al menos 3 vértices.';
-      return;
+    if (this.drawnPolygon instanceof L.Circle) {
+      const center = this.drawnPolygon.getLatLng();
+      const radius = this.drawnPolygon.getRadius();
+      if (!radius || radius <= 0) {
+        this.mensajeError = 'El círculo debe tener un radio mayor a cero.';
+        return;
+      }
+      exactHectares =
+        parseFloat(((Math.PI * radius * radius) / 10000.0).toFixed(2)) || 0.01;
+      const circlePoints = createCirclePolygonCoords(
+        center.lat,
+        center.lng,
+        radius
+      );
+      coords = circlePoints.map((p) => [p.lng, p.lat]);
+    } else {
+      const latlngs: any = (this.drawnPolygon as L.Polygon).getLatLngs();
+      const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
+      if (!ring || ring.length < 3) {
+        this.mensajeError =
+          'El polígono del lote debe tener al menos 3 vértices.';
+        return;
+      }
+      exactHectares =
+        parseFloat(calculatePolygonHectares(ring).toFixed(2)) || 0.01;
+      coords = ring.map((p) => [p.lng, p.lat]);
     }
 
-    const exactHectares =
-      parseFloat(calculatePolygonHectares(ring).toFixed(2)) || 0.01;
-    const coords = ring.map((p) => [p.lng, p.lat]);
     const first = coords[0];
     const last = coords[coords.length - 1];
     if (first[0] !== last[0] || first[1] !== last[1]) {
