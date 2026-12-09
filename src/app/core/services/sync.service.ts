@@ -183,6 +183,7 @@ export class SyncService implements OnDestroy {
           const nextRetries = (op.retryCount || 0) + 1;
           const isTerminal = (status >= 400 && status < 500) || nextRetries >= 3;
           const errorMsg =
+            err?.error?.error ||
             err?.error?.message ||
             err?.message ||
             `Error HTTP ${status || 'desconocido'}`;
@@ -278,7 +279,11 @@ export class SyncService implements OnDestroy {
     }
 
     const createdId =
-      parsed?.idTask || parsed?.idAlert || parsed?.idCrop || parsed?.id;
+      parsed?.idTask ||
+      parsed?.idAlert ||
+      parsed?.idCrop ||
+      parsed?.idLot ||
+      parsed?.id;
     if (!createdId) {
       return queue;
     }
