@@ -1,7 +1,8 @@
 # Spec 13: Módulo de Gestión de Lotes y Acceso "Ver Detalles Completos" desde Mapa
 
-**Status:** Approved (Ready for Implementation)  
+**Status:** Finished  
 **Date:** 2026-12-08  
+**Completed Date:** 2026-12-09  
 **Target Repository:** `AgroTrack Mobile`  
 **Base Branch:** `develop` (`d9ba07d`, alineada con `main` en `localhost`)  
 **Target Branch:** `feature/lots-management`  
@@ -173,15 +174,15 @@ src/app/feature/lotes/
 - **Ciclo de Vida Leaflet:** Liberar mapas (`map.remove()`) en `ngOnDestroy`, usar `takeUntilDestroyed` / `takeUntil(destroy$)`, y recalcular tamaños en `ionViewDidEnter`.
 - **Pruebas Unitarias (`Vitest`):**
   - `src/app/core/services/lot.service.spec.ts`: tests con `HttpTestingController` cubriendo `getLotsByFarm` (online y fallback caché offline), `createLot` (online y encolado en `SyncService`), `updateLot` (verificando `farmId` en DTO) y `deleteLot` (verificando `reason` y `farmId` en query params).
-  - `src/app/feature/lotes/lotes.page.spec.ts` / `lote-form.page.spec.ts`: tests de render Standalone (sin `declarations`), validación reactiva y scoping por rol.
+  - `src/app/feature/lotes/lotes.page.spec.ts` / `lote-detalle.page.spec.ts` / `lote-form.page.spec.ts`: tests de render Standalone (sin `declarations`), validación reactiva y scoping por rol.
 
 ---
 
 ## 6. Checklist de Implementación (Para ejecutar sobre `feature/lots-management`)
-- [ ] Actualizar `src/app/core/models/lot.model.ts` con tipos exactos (`LotType`, `SoilType`, `LotState`) y helpers de traducción/color.
-- [ ] Ampliar `src/app/core/services/lot.service.ts` con `getUnassignedLots`, `getLotById`, `updateLot`, `deleteLot` (con `farmId`), caché read-through y cola Outbox `SyncService`.
-- [ ] Verificar/completar soporte `entity: 'LOT'` (`CREATE`, `UPDATE`, `DELETE`) en `SyncService` y pruebas de sincronización.
-- [ ] Implementar `LotesPage` (`/lotes`), `LoteDetallePage` (`/lotes/:id`) y `LoteFormPage` (`/lotes/nuevo`, `/lotes/editar/:id`) usando Standalone + `ReactiveFormsModule` + `@if`/`@for`.
-- [ ] Registrar rutas en `src/app/app.routes.ts` y conectar el enlace **Lotes** en `src/app/app.component.html`.
-- [ ] Conectar el botón **"Ver Detalles Completos"** en `src/app/feature/mapa/mapa.page.html` / `.ts` (dismiss limpio de modal + navegación a `/lotes/:id`).
-- [ ] Escribir pruebas unitarias (`lot.service.spec.ts`, specs de páginas) y validar `npx ng test --watch=false`, `npm run lint` (sin errores en el módulo) y `npm run build`.
+- [x] Actualizar `src/app/core/models/lot.model.ts` con tipos exactos (`LotType`, `SoilType`, `LotState`) y helpers de traducción/color.
+- [x] Ampliar `src/app/core/services/lot.service.ts` con `getUnassignedLots`, `getLotById`, `updateLot`, `deleteLot` (con `farmId`), caché read-through y cola Outbox `SyncService`.
+- [x] Verificar/completar soporte `entity: 'LOT'` (`CREATE`, `UPDATE`, `DELETE`) en `SyncService` y pruebas de sincronización.
+- [x] Implementar `LotesPage` (`/lotes`), `LoteDetallePage` (`/lotes/:id`) y `LoteFormPage` (`/lotes/nuevo`, `/lotes/editar/:id`) usando Standalone + `ReactiveFormsModule` + `@if`/`@for`.
+- [x] Registrar rutas en `src/app/app.routes.ts` y conectar el enlace **Lotes** en `src/app/app.component.html`.
+- [x] Conectar el botón **"Ver Detalles Completos"** en `src/app/feature/mapa/mapa.page.html` / `.ts` (dismiss limpio de modal + navegación a `/lotes/:id`).
+- [x] Escribir pruebas unitarias (`lot.service.spec.ts`, `lotes.page.spec.ts`, `lote-detalle.page.spec.ts`, `lote-form.page.spec.ts`) y validar `npx ng test --watch=false`, `npm run lint` (sin errores en el módulo) y `npm run build`.

@@ -28,6 +28,26 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'lotes',
+    loadComponent: () => import('./feature/lotes/lotes.page').then(m => m.LotesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/nuevo',
+    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/editar/:id',
+    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/:id',
+    loadComponent: () => import('./feature/lotes/pages/lote-detalle/lote-detalle.page').then(m => m.LoteDetallePage),
+    canActivate: [authGuard]
+  },
+  {
     path: 'cultivos',
     loadComponent: () => import('./feature/cultivos/cultivos.page').then(m => m.CultivosPage),
     canActivate: [authGuard]

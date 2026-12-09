@@ -354,6 +354,14 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     }, 80);
   }
 
+  verDetallesCompletosLote(lotId?: string) {
+    if (!lotId) return;
+    this.isLoteInfoOpen = false;
+    setTimeout(() => {
+      this.router.navigate(['/lotes', lotId]);
+    }, 80);
+  }
+
   private initMap() {
     const mapElement = document.getElementById('main-map');
     if (!mapElement) return;

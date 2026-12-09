@@ -1,0 +1,216 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/lotes" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion ? 'Editar Lote' : 'Nuevo Lote' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (isLoading) {
+    <div class="state-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando datos de la finca...</p>
+    </div>
+  } @else {
+    <form class="form-body" [formGroup]="loteForm" (ngSubmit)="guardarLote()">
+      @if (farmName) {
+        <div class="form-intro">
+          <p>Finca activa: <strong>{{ farmName }}</strong>. Completa la ficha y define el perímetro del lote.</p>
+        </div>
+      }
+
+      @if (mensajeError) {
+        <div class="error-banner">{{ mensajeError }}</div>
+      }
+
+      <ion-card class="form-card">
+        <ion-card-content class="card-pad">
+          <h3 class="section-heading">
+            <ion-icon name="grid-outline"></ion-icon>
+            Datos Técnicos del Lote
+          </h3>
+
+          <ion-list class="clean-list" lines="full">
+            <ion-item>
+              <ion-input
+                label="Nombre del Lote *"
+                labelPlacement="stacked"
+                placeholder="Ej: Potrero Norte / Cuartel 2"
+                formControlName="name">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-select
+                label="Categoría Principal *"
+                labelPlacement="stacked"
+                formControlName="mainType">
+                @if (!isAgronomist) {
+                  <ion-select-option value="LIVESTOCK">Ganadería (Pasturas, Corrales)</ion-select-option>
+                }
+                @if (!isVeterinarian) {
+                  <ion-select-option value="AGRICULTURAL">Agricultura (Cultivos)</ion-select-option>
+                  <ion-select-option value="RESERVE">Reserva / Bosque Nativo</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+
+            @if (loteForm.controls.mainType.value === 'LIVESTOCK') {
+              <ion-item>
+                <ion-select
+                  label="Tipo de Instalación / Uso *"
+                  labelPlacement="stacked"
+                  formControlName="type">
+                  <ion-select-option value="PASTURE">Pastura / Potrero</ion-select-option>
+                  <ion-select-option value="WATER_ZONE">Zona de Bebederos</ion-select-option>
+                  <ion-select-option value="HANDLING_PEN">Corral de Manejo / Manga</ion-select-option>
+                  <ion-select-option value="FEEDING_ZONE">Zona de Alimentación</ion-select-option>
+                </ion-select>
+              </ion-item>
+            }
+
+            @if (showSoilSelector) {
+              <ion-item>
+                <ion-select
+                  label="Tipo de Suelo"
+                  labelPlacement="stacked"
+                  formControlName="soilType">
+                  @for (opt of soilOptions; track opt.value) {
+                    <ion-select-option [value]="opt.value">{{ opt.label }}</ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+            }
+
+            <ion-item>
+              <ion-input
+                label="Superficie Calculada (ha)"
+                labelPlacement="stacked"
+                placeholder="Se calcula al trazar en el mapa"
+                type="number"
+                formControlName="hectares">
+              </ion-input>
+            </ion-item>
+
+            <ion-item lines="none">
+              <ion-textarea
+                label="Descripción / Observaciones"
+                labelPlacement="stacked"
+                placeholder="Detalle de aguadas, pasturas o características del terreno"
+                [rows]="3"
+                formControlName="description">
+              </ion-textarea>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="form-card">
+        <ion-card-content class="card-pad">
+          <h3 class="section-heading">
+            <ion-icon name="map-outline"></ion-icon>
+            Perímetro Geográfico
+          </h3>
+
+          <p class="map-helper">
+            La línea blanca marca los límites de la finca y los polígonos translúcidos muestran lotes ya existentes.
+          </p>
+
+          <div class="draw-toolbar">
+            <ion-button
+              size="small"
+              [fill]="drawingShape === 'Polygon' ? 'solid' : 'outline'"
+              color="primary"
+              type="button"
+              (click)="iniciarDibujo('Polygon')">
+              <ion-icon slot="start" name="shapes-outline"></ion-icon>
+              Polígono
+            </ion-button>
+
+            <ion-button
+              size="small"
+              [fill]="drawingShape === 'Rectangle' ? 'solid' : 'outline'"
+              color="primary"
+              type="button"
+              (click)="iniciarDibujo('Rectangle')">
+              <ion-icon slot="start" name="square-outline"></ion-icon>
+              Rectángulo
+            </ion-button>
+
+            @if (poligonoListo) {
+              <ion-button
+                size="small"
+                fill="outline"
+                color="danger"
+                type="button"
+                (click)="limpiarPoligonoDibujado()">
+                <ion-icon slot="start" name="trash-outline"></ion-icon>
+                Limpiar
+              </ion-button>
+            }
+
+            @if (esEdicion && originalPolygonCoords.length > 0) {
+              <ion-button
+                size="small"
+                fill="outline"
+                color="medium"
+                type="button"
+                (click)="restaurarPoligonoOriginal()">
+                <ion-icon slot="start" name="refresh-outline"></ion-icon>
+                Restaurar
+              </ion-button>
+            }
+          </div>
+
+          @if (drawingShape === 'Polygon') {
+            <div class="drawing-hints">
+              <span>Toca el mapa para marcar vértices ({{ puntosDibujados.length }})</span>
+              <div class="hint-btns">
+                @if (puntosDibujados.length > 0) {
+                  <ion-button size="small" fill="clear" color="warning" type="button" (click)="deshacerUltimoVertice()">
+                    <ion-icon slot="start" name="arrow-undo-outline"></ion-icon>
+                    Deshacer
+                  </ion-button>
+                }
+                @if (puntosDibujados.length >= 3) {
+                  <ion-button size="small" fill="solid" color="success" type="button" (click)="finalizarPoligonoManual()">
+                    <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+                    Cerrar
+                  </ion-button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="map-container">
+            <div id="mapa-lote-form" class="editor-map"></div>
+          </div>
+
+          @if (poligonoListo) {
+            <p class="edit-tip">
+              <ion-icon name="create-outline"></ion-icon>
+              Puedes arrastrar los vértices blancos sobre el mapa para ajustar el perímetro.
+            </p>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <div class="form-actions">
+        <ion-button expand="block" color="primary" type="submit" [disabled]="guardando || !fincaActiva">
+          @if (guardando) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+          } @else {
+            <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+          }
+          {{ esEdicion ? 'Guardar Cambios' : 'Crear Lote' }}
+        </ion-button>
+
+        <ion-button expand="block" fill="outline" color="medium" type="button" [disabled]="guardando" (click)="cancelar()">
+          Cancelar
+        </ion-button>
+      </div>
+    </form>
+  }
+</ion-content>
