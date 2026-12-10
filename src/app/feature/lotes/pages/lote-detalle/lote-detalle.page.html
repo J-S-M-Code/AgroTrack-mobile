@@ -1,0 +1,315 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/lotes" text=""></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>{{ lote ? lote.name : 'Detalle de Lote' }}</ion-title>
+
+    @if (lote && (canEditLot || canDeleteLot)) {
+      <ion-buttons slot="end">
+        <ion-button (click)="abrirMenuAcciones()" aria-label="Opciones del lote">
+          <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando información del lote...</p>
+    </div>
+  } @else if (errorMessage) {
+    <div class="state-box">
+      <div class="state-icon-circle danger">
+        <ion-icon name="warning-outline"></ion-icon>
+      </div>
+      <h3>No disponible</h3>
+      <p>{{ errorMessage }}</p>
+      <ion-button fill="outline" color="primary" (click)="cargarTodo()">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Reintentar
+      </ion-button>
+    </div>
+  } @else if (lote) {
+    <div class="detail-body">
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <div class="hero-header">
+            <div class="title-block">
+              <div class="title-inline">
+                <span
+                  class="lot-dot"
+                  [style.background]="getTypeColor(lote.type).fill"
+                  [style.borderColor]="getTypeColor(lote.type).border">
+                </span>
+                <h2 class="lot-title">{{ lote.name }}</h2>
+              </div>
+              <p class="farm-sub">Finca: <strong>{{ fincaNombre }}</strong></p>
+            </div>
+            <span
+              class="state-pill"
+              [class.state-active]="lote.state !== 'INACTIVE'"
+              [class.state-inactive]="lote.state === 'INACTIVE'">
+              {{ lote.state === 'INACTIVE' ? 'Inactivo' : 'Activo' }}
+            </span>
+          </div>
+
+          <div class="badges-row">
+            <span class="info-chip chip-type">{{ getTypeLabel(lote.type) }}</span>
+            @if (lote.isPendingSync) {
+              <span class="info-chip chip-pending">
+                <ion-icon name="cloud-upload-outline"></ion-icon>
+                Pendiente de sincronización
+              </span>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon name="document-text-outline"></ion-icon>
+            Datos Técnicos
+          </h3>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Superficie</span>
+              <strong>{{ (lote.hectares ?? lote.area ?? 0) | number:'1.2-2' }} hectáreas</strong>
+            </div>
+            <div class="kv-row">
+              <span>Tipo de Suelo</span>
+              <strong>{{ getSoilLabel(lote.soilType) }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Descripción</span>
+              <strong>{{ lote.description || 'Sin descripción' }}</strong>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon [name]="lote.type === 'AGRICULTURAL' ? 'leaf-outline' : 'paw-outline'"></ion-icon>
+            {{ lote.type === 'AGRICULTURAL' ? 'Cultivo Asignado' : lote.type === 'RESERVE' ? 'Uso del Área' : 'Animales Asignados' }}
+          </h3>
+
+          @if (lote.type === 'AGRICULTURAL') {
+            @if (cultivoRelacionado) {
+              <button type="button" class="assignment-card-btn" (click)="irADetalleCultivo(cultivoRelacionado.id)">
+                <div>
+                  <strong>{{ cultivoRelacionado.especie }} ({{ cultivoRelacionado.variedad }})</strong>
+                  <small>{{ cultivoRelacionado.estado }}</small>
+                </div>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            } @else {
+              <div class="inline-empty">
+                <p>No hay un cultivo asignado a este lote.</p>
+                @if (canManageCrops) {
+                  <ion-button size="small" fill="outline" color="primary" (click)="irACrearCultivo()">
+                    <ion-icon slot="start" name="add-outline"></ion-icon>
+                    Registrar Cultivo
+                  </ion-button>
+                }
+              </div>
+            }
+          } @else if (lote.type === 'RESERVE') {
+            <div class="inline-empty">Área destinada a reserva natural o conservación.</div>
+          } @else {
+            @if (animalesRelacionados.length > 0) {
+              <div class="animals-list">
+                @for (animal of animalesRelacionados; track animal.id) {
+                  <div class="animal-row">
+                    <div>
+                      <strong>{{ animal.especie }} · {{ animal.categoria }}</strong>
+                      <small>Caravana: {{ animal.caravanaInterna || animal.caravanaVisual || animal.rfid || 'Sin identificar' }}</small>
+                    </div>
+                  </div>
+                }
+              </div>
+              <p class="animals-total">Total en lote: {{ animalesRelacionados.length }} animales</p>
+            } @else {
+              <div class="inline-empty">No hay animales registrados actualmente en este lote.</div>
+            }
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon name="map-outline"></ion-icon>
+            Mapa e Índices Espectrales
+          </h3>
+
+          @if (indicesDisponibles.length > 0) {
+            <div class="layer-pills">
+              <button
+                type="button"
+                class="layer-btn"
+                [class.active]="capaActiva === 'Normal'"
+                (click)="cambiarCapa('Normal')">
+                Normal
+              </button>
+              @for (indice of indicesDisponibles; track indice) {
+                <button
+                  type="button"
+                  class="layer-btn"
+                  [class.active]="capaActiva === indice"
+                  (click)="cambiarCapa(indice)">
+                  <ion-icon name="layers-outline"></ion-icon>
+                  {{ indice }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (lote.polygon?.length) {
+            <div class="map-box">
+              <div id="mapa-lote-detalle" class="detail-map"></div>
+              <div class="map-legend">
+                <span>Capa activa: <strong>{{ capaActiva }}</strong></span>
+              </div>
+            </div>
+          } @else {
+            <div class="inline-empty">Este lote no posee perímetro geográfico registrado.</div>
+          }
+        </ion-card-content>
+      </ion-card>
+    </div>
+  }
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isMenuAccionesOpen"
+    (didDismiss)="onMenuAccionesDismiss()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      @if (lote) {
+        <div class="agro-act-sheet">
+          <div class="agro-act-header">
+            Lote: <strong>{{ lote.name }}</strong>
+          </div>
+
+          <div class="agro-act-list">
+            @if (canEditLot) {
+              <button
+                type="button"
+                class="agro-act-btn"
+                (click)="ejecutarAccionMenu('editar')">
+                <span class="agro-act-ico green">
+                  <ion-icon name="create-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Editar Lote</strong>
+                  <small>Modificar datos técnicos o perímetro</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            @if (canDeleteLot) {
+              <button
+                type="button"
+                class="agro-act-btn danger"
+                (click)="ejecutarAccionMenu('eliminar')">
+                <span class="agro-act-ico red">
+                  <ion-icon name="trash-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Eliminar Lote</strong>
+                  <small>Dar de baja confirmando nombre del lote</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+          </div>
+
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            shape="round"
+            class="agro-act-cancel"
+            (click)="cerrarMenuAcciones()">
+            <ion-icon slot="start" name="close"></ion-icon>
+            Cancelar
+          </ion-button>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="isEliminarModalOpen" (didDismiss)="cerrarModalEliminar()" [initialBreakpoint]="0.62" [breakpoints]="[0, 0.62, 0.85]">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar>
+          <ion-title class="danger-title">Eliminar Lote</ion-title>
+          <ion-buttons slot="end">
+            <ion-button class="close-icon-btn" fill="clear" shape="round" [disabled]="eliminando" (click)="cerrarModalEliminar()" aria-label="Cerrar">
+              <ion-icon slot="icon-only" name="close"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+        <p class="modal-desc">
+          Esta acción dará de baja lógica el lote <strong>{{ lote?.name }}</strong>. Para confirmar, escribe exactamente su nombre e indica un motivo.
+        </p>
+
+        @if (deleteErrorMessage) {
+          <div class="error-banner">{{ deleteErrorMessage }}</div>
+        }
+
+        <form [formGroup]="deleteForm" (ngSubmit)="confirmarEliminacion()">
+          <ion-list class="modal-form-list" lines="full">
+            <ion-item>
+              <ion-input
+                label="Nombre del lote"
+                labelPlacement="stacked"
+                [placeholder]="lote?.name || ''"
+                formControlName="confirmName">
+              </ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-textarea
+                label="Motivo de eliminación"
+                labelPlacement="stacked"
+                placeholder="Ej: Unificación de potreros"
+                [rows]="2"
+                formControlName="reason">
+              </ion-textarea>
+            </ion-item>
+          </ion-list>
+
+          <div class="modal-footer-btns">
+            <ion-button expand="block" color="danger" type="submit" [disabled]="eliminando">
+              @if (eliminando) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              }
+              Confirmar Baja
+            </ion-button>
+            <ion-button expand="block" fill="clear" color="medium" type="button" [disabled]="eliminando" (click)="cerrarModalEliminar()">
+              Cancelar
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
