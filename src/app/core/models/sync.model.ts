@@ -1,4 +1,10 @@
-export type SyncEntityType = 'TASK' | 'ALERT' | 'CROP' | 'LOT' | 'COMMENT';
+export type SyncEntityType =
+  | 'TASK'
+  | 'ALERT'
+  | 'CROP'
+  | 'LOT'
+  | 'COMMENT'
+  | 'SPECTRAL_MAP';
 
 export type SyncOperationType = 'CREATE' | 'UPDATE' | 'STATUS_CHANGE' | 'DELETE';
 

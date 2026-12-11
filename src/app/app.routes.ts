@@ -28,23 +28,13 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
-    path: 'lotes',
-    loadComponent: () => import('./feature/lotes/lotes.page').then(m => m.LotesPage),
+    path: 'mapas-espectrales',
+    loadComponent: () => import('./feature/mapas-espectrales/mapas-espectrales.page').then(m => m.MapasEspectralesPage),
     canActivate: [authGuard]
   },
   {
-    path: 'lotes/nuevo',
-    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
-    canActivate: [authGuard]
-  },
-  {
-    path: 'lotes/editar/:id',
-    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
-    canActivate: [authGuard]
-  },
-  {
-    path: 'lotes/:id',
-    loadComponent: () => import('./feature/lotes/pages/lote-detalle/lote-detalle.page').then(m => m.LoteDetallePage),
+    path: 'mapas-espectrales/:id',
+    loadComponent: () => import('./feature/mapas-espectrales/pages/mapa-espectral-detalle/mapa-espectral-detalle.page').then(m => m.MapaEspectralDetallePage),
     canActivate: [authGuard]
   },
   {
