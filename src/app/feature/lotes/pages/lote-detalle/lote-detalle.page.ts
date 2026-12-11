@@ -195,6 +195,14 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
     return ['OWNER', 'FOREMAN', 'AGRONOMIST'].includes(this.userRole);
   }
 
+  get canViewAnimals(): boolean {
+    return ['OWNER', 'FOREMAN', 'VETERINARIAN'].includes(this.userRole);
+  }
+
+  get canManageAnimals(): boolean {
+    return ['OWNER', 'FOREMAN'].includes(this.userRole);
+  }
+
   get isLivestockLot(): boolean {
     return LIVESTOCK_LOT_TYPES.includes(this.lote?.type as LotType);
   }
@@ -224,7 +232,7 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
 
     this.syncService.syncedEntity$
       .pipe(
-        filter((ev) => ev.entity === 'LOT'),
+        filter((ev) => ev.entity === 'LOT' || ev.entity === 'ANIMAL'),
         takeUntil(this.destroy$)
       )
       .subscribe(() => {
@@ -597,6 +605,18 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
   irACrearCultivo(): void {
     if (!this.lote) return;
     this.router.navigate(['/cultivos/nuevo'], {
+      queryParams: { lotId: this.lote.id },
+    });
+  }
+
+  irADetalleAnimal(animalId: string): void {
+    if (!animalId || !this.canViewAnimals) return;
+    this.router.navigate(['/animales', animalId]);
+  }
+
+  irACrearAnimal(): void {
+    if (!this.lote || !this.canManageAnimals) return;
+    this.router.navigate(['/animales/nuevo'], {
       queryParams: { lotId: this.lote.id },
     });
   }

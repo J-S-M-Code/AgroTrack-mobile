@@ -1,0 +1,629 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/animales"></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>{{ animal ? (animal.caravanaVisual || animal.caravanaSenasa) : 'Detalle del Animal' }}</ion-title>
+
+    @if (animal && hasDetailActions) {
+      <ion-buttons slot="end">
+        <ion-button (click)="abrirMenuAcciones()" aria-label="Opciones del animal">
+          <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando ficha del ejemplar...</p>
+    </div>
+  } @else if (errorMessage || !animal) {
+    <div class="state-box">
+      <div class="state-icon-circle danger">
+        <ion-icon name="warning-outline"></ion-icon>
+      </div>
+      <h3>No disponible</h3>
+      <p>{{ errorMessage || 'No se encontró el ejemplar solicitado.' }}</p>
+      <ion-button fill="outline" color="primary" (click)="cargarDetalle()">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Reintentar
+      </ion-button>
+    </div>
+  } @else {
+    <div class="detail-body">
+      <!-- Resumen Principal -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <div class="hero-header">
+            <div>
+              <div class="title-inline">
+                <h2 class="animal-hero-title">{{ animal.caravanaVisual || animal.caravanaSenasa }}</h2>
+                @if (animal.caravanaInterna) {
+                  <span class="internal-chip">{{ animal.caravanaInterna }}</span>
+                }
+              </div>
+              <p class="farm-sub">{{ animal.especie }} · {{ animal.categoria }} ({{ animal.raza || 'Raza s/d' }})</p>
+            </div>
+
+            <span class="state-pill" [ngClass]="animal.active === false ? 'state-inactive' : 'state-active'">
+              {{ animal.active === false ? 'Baja' : 'Activo' }}
+            </span>
+          </div>
+
+          <div class="badges-row">
+            @if (alertasActivasCount > 0) {
+              <span class="info-chip chip-danger">
+                <ion-icon name="warning-outline"></ion-icon>
+                {{ alertasActivasCount }} {{ alertasActivasCount === 1 ? 'Alerta activa' : 'Alertas activas' }}
+              </span>
+            } @else if (notasCount > 0) {
+              <span class="info-chip chip-info">
+                <ion-icon name="document-text-outline"></ion-icon>
+                {{ notasCount }} {{ notasCount === 1 ? 'Nota registrada' : 'Notas registradas' }}
+              </span>
+            } @else {
+              <span class="info-chip">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+                Sanidad al día
+              </span>
+            }
+
+            @if (animal.loteId) {
+              <button type="button" class="lot-link-chip" (click)="irADetalleLote()">
+                <ion-icon name="location-outline"></ion-icon>
+                {{ animal.loteAsignado || 'Ver lote' }}
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            } @else {
+              <span class="info-chip chip-muted">
+                <ion-icon name="location-outline"></ion-icon>
+                Sin lote asignado
+              </span>
+            }
+
+            @if (animal.isPendingSync) {
+              <span class="info-chip chip-pending">
+                <ion-icon name="cloud-upload-outline"></ion-icon>
+                Pendiente de sincronizar
+              </span>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Trazabilidad SENASA e IoT -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon name="hardware-chip-outline"></ion-icon>
+            Trazabilidad SENASA e IoT
+          </h3>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Botón SENASA (RFID)</span>
+              <strong>{{ animal.caravanaSenasa || animal.rfid || 'No registrado' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Clave Ganadera (CUIG)</span>
+              <strong>{{ animal.cuig || 'No registrada' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Establecimiento (RENSPA)</span>
+              <strong>{{ animal.renspaActual || 'No registrado' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Collar IoT Asignado</span>
+              @if (collarDetalle) {
+                <strong>{{ collarDetalle.rfid }} · {{ collarDetalle.modelo }} ({{ collarDetalle.bateria }}%)</strong>
+              } @else if (animal.collarRfid) {
+                <strong>{{ animal.collarRfid }}</strong>
+              } @else {
+                <strong>Ninguno</strong>
+              }
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Datos Biológicos -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon name="fitness-outline"></ion-icon>
+            Datos Biológicos
+          </h3>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Especie</span>
+              <strong>{{ animal.especie }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Raza</span>
+              <strong>{{ animal.raza || 'Sin especificar' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Categoría</span>
+              <strong>{{ animal.categoria }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Sexo</span>
+              <strong>{{ animal.sexo }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Fecha de Nacimiento</span>
+              @if (animal.fechaNacimiento) {
+                <strong>
+                  {{ animal.fechaNacimiento | date:'dd/MM/yyyy' }}
+                  @if (calcularEdad(animal.fechaNacimiento)) {
+                    ({{ calcularEdad(animal.fechaNacimiento) }})
+                  }
+                </strong>
+              } @else {
+                <strong>No registrada</strong>
+              }
+            </div>
+            <div class="kv-row">
+              <span>Peso Registrado</span>
+              <strong>{{ animal.pesoActual }} kg</strong>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Novedades y Alertas -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <div class="section-head-row">
+            <h3 class="card-section-title no-mb">
+              <ion-icon name="notifications-outline"></ion-icon>
+              Novedades y Alertas
+            </h3>
+            <ion-button size="small" fill="outline" color="primary" (click)="irARegistrarNovedad()">
+              <ion-icon slot="start" name="add-outline"></ion-icon>
+              Registrar
+            </ion-button>
+          </div>
+
+          <div class="filter-pills">
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="filtroNovedad === 'Todas'"
+              (click)="aplicarFiltroNovedad('Todas')">
+              Todas ({{ getConteoNovedad('Todas') }})
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="filtroNovedad === 'Alerta'"
+              (click)="aplicarFiltroNovedad('Alerta')">
+              Alertas ({{ getConteoNovedad('Alerta') }})
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="filtroNovedad === 'Nota'"
+              (click)="aplicarFiltroNovedad('Nota')">
+              Notas ({{ getConteoNovedad('Nota') }})
+            </button>
+          </div>
+
+          @if (novedadesFiltradas.length > 0) {
+            <div class="records-list">
+              @for (novedad of novedadesFiltradas; track novedad.id) {
+                <button
+                  type="button"
+                  class="record-item"
+                  [class.is-note]="novedad.tipo === 'Nota'"
+                  (click)="verDetalleNovedad(novedad)">
+                  <div class="record-top">
+                    <strong>{{ novedad.titulo }}</strong>
+                    <span class="record-origin">
+                      {{ novedad.relatedAnimalId ? 'Del animal' : 'Del lote' }} · {{ novedad.prioridad }}
+                    </span>
+                  </div>
+                  <p>{{ novedad.descripcion }}</p>
+                  <div class="record-foot">
+                    <span>{{ novedad.origen }} · {{ novedad.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                    <ion-icon name="chevron-forward-outline"></ion-icon>
+                  </div>
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="inline-empty">No hay novedades ni alertas registradas para este filtro.</div>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Eventos Sanitarios -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <div class="section-head-row">
+            <h3 class="card-section-title no-mb">
+              <ion-icon name="medkit-outline"></ion-icon>
+              Eventos Sanitarios
+            </h3>
+            @if (canRegisterHealthEvent) {
+              <ion-button size="small" fill="outline" color="primary" (click)="abrirModalSanidad()">
+                <ion-icon slot="start" name="add-outline"></ion-icon>
+                Nuevo Evento
+              </ion-button>
+            }
+          </div>
+
+          @if (eventosSanitarios.length > 0) {
+            <div class="records-list mt-10">
+              @for (ev of eventosSanitarios; track ev.id) {
+                <div class="health-item">
+                  <div class="record-top">
+                    <strong>{{ ev.treatment }}</strong>
+                    <span class="acta-chip">Acta {{ ev.numAct }}</span>
+                  </div>
+                  <div class="record-foot">
+                    <span>{{ ev.typeLabel }} · {{ ev.date | date:'dd/MM/yyyy' }}</span>
+                    @if (ev.isPendingSync) {
+                      <span class="info-chip chip-pending">Pendiente sync</span>
+                    } @else {
+                      <span>{{ ev.veterinarianName }}</span>
+                    }
+                  </div>
+                  @if (ev.observation) {
+                    <p class="health-obs">{{ ev.observation }}</p>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="inline-empty mt-10">
+              No hay eventos sanitarios registrados recientemente desde este dispositivo.
+            </div>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Ubicación Satelital del Lote -->
+      <ion-card class="agro-card">
+        <ion-card-content class="card-pad">
+          <div class="section-head-row">
+            <h3 class="card-section-title no-mb">
+              <ion-icon name="map-outline"></ion-icon>
+              Ubicación del Potrero Asignado
+            </h3>
+            @if (canManageAnimal && animal.active !== false) {
+              <ion-button size="small" fill="clear" color="primary" (click)="abrirModalMover()">
+                <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
+                Mover
+              </ion-button>
+            }
+          </div>
+
+          @if (loteActual && loteActual.polygon.length > 0) {
+            <div class="map-box mt-10">
+              <div id="mapa-animal-detalle" class="detail-map"></div>
+              <div class="map-legend">
+                Potrero: <strong>{{ loteActual.name }}</strong> ({{ loteActual.hectares }} ha)
+              </div>
+            </div>
+          } @else {
+            <div class="inline-empty mt-10">
+              El ejemplar no posee un potrero con perímetro geográfico asignado.
+            </div>
+          }
+        </ion-card-content>
+      </ion-card>
+    </div>
+  }
+
+  <!-- Hoja de Opciones 3 Puntitos -->
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isMenuAccionesOpen"
+    (didDismiss)="onMenuAccionesDismiss()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      @if (animal) {
+        <div class="agro-act-sheet">
+          <div class="agro-act-header">
+            Animal: <strong>{{ animal.caravanaVisual || animal.caravanaSenasa }}</strong>
+          </div>
+
+          <div class="agro-act-list">
+            @if (canRegisterHealthEvent) {
+              <button type="button" class="agro-act-btn" (click)="ejecutarAccionMenu('sanidad')">
+                <span class="agro-act-ico blue">
+                  <ion-icon name="medkit-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Registrar Evento Sanitario</strong>
+                  <small>Vacunación, tratamiento, control o reproducción</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            @if (canManageAnimal && animal.active !== false) {
+              <button type="button" class="agro-act-btn" (click)="ejecutarAccionMenu('mover')">
+                <span class="agro-act-ico amber">
+                  <ion-icon name="swap-horizontal-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Mover de Lote / Potrero</strong>
+                  <small>Trasladar ejemplar a otro potrero ganadero</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            @if (canManageAnimal) {
+              <button type="button" class="agro-act-btn" (click)="ejecutarAccionMenu('editar')">
+                <span class="agro-act-ico green">
+                  <ion-icon name="create-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Editar Animal</strong>
+                  <small>Modificar trazabilidad, peso, lote o collar IoT</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            @if (canManageAnimal && animal.active !== false) {
+              <button type="button" class="agro-act-btn danger" (click)="ejecutarAccionMenu('eliminar')">
+                <span class="agro-act-ico red">
+                  <ion-icon name="trash-outline"></ion-icon>
+                </span>
+                <span class="agro-act-txt">
+                  <strong>Eliminar Animal</strong>
+                  <small>Dar de baja lógica confirmando botón SENASA</small>
+                </span>
+                <ion-icon class="agro-act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+          </div>
+
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            shape="round"
+            class="agro-act-cancel"
+            (click)="cerrarMenuAcciones()">
+            <ion-icon slot="start" name="close"></ion-icon>
+            Cancelar
+          </ion-button>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modal Mover de Lote -->
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isMoverModalOpen"
+    (didDismiss)="cerrarModalMover()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="agro-act-sheet">
+        <div class="agro-act-header">
+          Trasladar <strong>{{ animal?.caravanaVisual || animal?.caravanaSenasa }}</strong>
+        </div>
+
+        @if (moveErrorMessage) {
+          <div class="error-banner">{{ moveErrorMessage }}</div>
+        }
+
+        @if (lotesDestinoMovimiento.length === 0) {
+          <div class="info-note">
+            No hay otros lotes ganaderos activos disponibles en esta finca para trasladar al ejemplar.
+          </div>
+          <ion-button expand="block" fill="outline" color="danger" shape="round" (click)="cerrarModalMover()">
+            Cerrar
+          </ion-button>
+        } @else {
+          <form [formGroup]="moveForm" (ngSubmit)="confirmarMovimiento()">
+            <ion-list class="modal-form-list" lines="full">
+              <ion-item>
+                <ion-select
+                  label="Potrero de destino *"
+                  labelPlacement="stacked"
+                  interface="popover"
+                  formControlName="destinationLotId">
+                  @for (lote of lotesDestinoMovimiento; track lote.id) {
+                    <ion-select-option [value]="lote.id">
+                      {{ lote.name }} ({{ lote.hectares }} ha)
+                    </ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+            </ion-list>
+
+            <div class="modal-footer-btns">
+              <ion-button expand="block" color="primary" type="submit" [disabled]="procesandoMovimiento">
+                @if (procesandoMovimiento) {
+                  <ion-spinner name="crescent" slot="start"></ion-spinner>
+                }
+                Confirmar Traslado
+              </ion-button>
+              <ion-button
+                expand="block"
+                fill="outline"
+                color="danger"
+                shape="round"
+                type="button"
+                [disabled]="procesandoMovimiento"
+                (click)="cerrarModalMover()">
+                Cancelar
+              </ion-button>
+            </div>
+          </form>
+        }
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modal Evento Sanitario -->
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isHealthModalOpen"
+    (didDismiss)="cerrarModalSanidad()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="agro-act-sheet sheet-scroll">
+        <div class="sheet-head">
+          <strong>Evento Sanitario</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" [disabled]="procesandoSanidad" (click)="cerrarModalSanidad()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
+
+        @if (healthErrorMessage) {
+          <div class="error-banner">{{ healthErrorMessage }}</div>
+        }
+
+        <form [formGroup]="healthForm" (ngSubmit)="confirmarEventoSanitario()">
+          <ion-list class="modal-form-list" lines="full">
+            <ion-item>
+              <ion-select
+                label="Tipo de Evento *"
+                labelPlacement="stacked"
+                interface="popover"
+                formControlName="type">
+                @for (ht of healthTypes; track ht.value) {
+                  <ion-select-option [value]="ht.value">{{ ht.label }}</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+
+            <ion-item>
+              <div class="date-field">
+                <span class="date-label">Fecha de Aplicación *</span>
+                <input type="date" class="native-date-input" formControlName="date" />
+              </div>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Vacuna / Tratamiento *"
+                labelPlacement="stacked"
+                placeholder="Ej: Aftosa bivalente, Ivermectina 1%"
+                formControlName="treatment">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Nº de Acta / Protocolo *"
+                labelPlacement="stacked"
+                placeholder="Ej: ACT-2026-0042"
+                formControlName="numAct">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-textarea
+                label="Observaciones"
+                labelPlacement="stacked"
+                placeholder="Dosis aplicada, lote de vacuna o respuesta clínica"
+                [rows]="2"
+                formControlName="observation">
+              </ion-textarea>
+            </ion-item>
+          </ion-list>
+
+          <div class="modal-footer-btns">
+            <ion-button expand="block" color="primary" type="submit" [disabled]="procesandoSanidad">
+              @if (procesandoSanidad) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              }
+              Guardar Evento Sanitario
+            </ion-button>
+            <ion-button expand="block" fill="outline" color="danger" shape="round" type="button" [disabled]="procesandoSanidad" (click)="cerrarModalSanidad()">
+              Cancelar
+            </ion-button>
+          </div>
+        </form>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modal Eliminar Animal -->
+  <ion-modal
+    [isOpen]="isEliminarModalOpen"
+    (didDismiss)="cerrarModalEliminar()"
+    [initialBreakpoint]="0.68"
+    [breakpoints]="[0, 0.68, 0.9]">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar>
+          <ion-title class="danger-title">Eliminar Animal</ion-title>
+          <ion-buttons slot="end">
+            <ion-button class="close-icon-btn" fill="clear" shape="round" [disabled]="eliminando" (click)="cerrarModalEliminar()">
+              <ion-icon slot="icon-only" name="close"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+        <p class="modal-desc">
+          Esta acción dará de baja lógica al ejemplar y desvinculará su collar IoT. Escribe exactamente el botón SENASA
+          <strong>{{ animal?.caravanaSenasa || animal?.caravanaVisual }}</strong> e indica el motivo.
+        </p>
+
+        @if (deleteErrorMessage) {
+          <div class="error-banner">{{ deleteErrorMessage }}</div>
+        }
+
+        <form [formGroup]="deleteForm" (ngSubmit)="confirmarEliminacion()">
+          <ion-list class="modal-form-list" lines="full">
+            <ion-item>
+              <ion-input
+                label="Confirmar Botón SENASA *"
+                labelPlacement="stacked"
+                [placeholder]="animal?.caravanaSenasa || animal?.caravanaVisual || ''"
+                formControlName="confirmCaravan">
+              </ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-textarea
+                label="Motivo de la baja *"
+                labelPlacement="stacked"
+                placeholder="Ej: Venta a frigorífico, muerte, traslado de establecimiento"
+                [rows]="2"
+                formControlName="reason">
+              </ion-textarea>
+            </ion-item>
+          </ion-list>
+
+          <div class="modal-footer-btns">
+            <ion-button expand="block" color="danger" type="submit" [disabled]="eliminando">
+              @if (eliminando) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              }
+              Confirmar Baja
+            </ion-button>
+            <ion-button expand="block" fill="outline" color="danger" shape="round" type="button" [disabled]="eliminando" (click)="cerrarModalEliminar()">
+              Cancelar
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

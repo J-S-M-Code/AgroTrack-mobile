@@ -19,7 +19,7 @@
 .assignment-card-btn { width: 100%; align-items: center; padding: 12px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; text-align: left; }
 .assignment-card-btn strong, .animal-row strong { display: block; color: #1e293b; font-size: .9rem; }
 .assignment-card-btn small, .animal-row small { color: #64748b; font-size: .78rem; }
-.animal-row { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.animal-row { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #64748b; }
 .animals-total { margin: 10px 0 0; font-size: .78rem; font-weight: 600; color: #475569; }
 .layer-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; }
 .layer-btn { gap: 4px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; padding: 6px 12px; border-radius: 99px; font-size: .78rem; font-weight: 600; white-space: nowrap; }

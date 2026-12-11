@@ -132,17 +132,32 @@
             @if (animalesRelacionados.length > 0) {
               <div class="animals-list">
                 @for (animal of animalesRelacionados; track animal.id) {
-                  <div class="animal-row">
+                  <button
+                    type="button"
+                    class="animal-row"
+                    [disabled]="!canViewAnimals"
+                    (click)="irADetalleAnimal(animal.id)">
                     <div>
                       <strong>{{ animal.especie }} · {{ animal.categoria }}</strong>
-                      <small>Caravana: {{ animal.caravanaInterna || animal.caravanaVisual || animal.rfid || 'Sin identificar' }}</small>
+                      <small>Caravana: {{ animal.caravanaVisual || animal.caravanaInterna || animal.rfid || 'Sin identificar' }}</small>
                     </div>
-                  </div>
+                    @if (canViewAnimals) {
+                      <ion-icon name="chevron-forward-outline"></ion-icon>
+                    }
+                  </button>
                 }
               </div>
               <p class="animals-total">Total en lote: {{ animalesRelacionados.length }} animales</p>
             } @else {
-              <div class="inline-empty">No hay animales registrados actualmente en este lote.</div>
+              <div class="inline-empty">
+                <p>No hay animales registrados actualmente en este lote.</p>
+                @if (canManageAnimals) {
+                  <ion-button size="small" fill="outline" color="primary" (click)="irACrearAnimal()">
+                    <ion-icon slot="start" name="add-outline"></ion-icon>
+                    Registrar Animal
+                  </ion-button>
+                }
+              </div>
             }
           }
         </ion-card-content>

@@ -65,7 +65,7 @@
             </ng-container>
 
             <ng-container *ngIf="(contextService.userRole$ | async) !== 'WORKER' && (contextService.userRole$ | async) !== 'APPLICATOR' && (contextService.userRole$ | async) !== 'AGRONOMIST'">
-              <ion-item button>
+              <ion-item button routerLink="/animales" routerDirection="root">
                 <ion-icon slot="start" name="paw-outline"></ion-icon>
                 <ion-label>Animales</ion-label>
               </ion-item>
@@ -149,11 +149,11 @@
           <ion-button
             size="small"
             color="primary"
-            [disabled]="!(networkService.isOnline$ | async) || (syncService.isSyncing$ | async) || !(syncService.pendingCount$ | async)"
+            [disabled]="!!(syncService.isSyncing$ | async) || ((networkService.isOnline$ | async) && !(syncService.pendingCount$ | async))"
             (click)="sincronizarAhora()"
           >
             <ion-icon name="sync-outline" slot="start"></ion-icon>
-            Sincronizar
+            {{ (networkService.isOnline$ | async) ? 'Sincronizar' : 'Reconectar' }}
           </ion-button>
         </div>
 

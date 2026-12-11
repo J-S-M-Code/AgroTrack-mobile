@@ -1,0 +1,24 @@
+:host { display: flex; flex-direction: column; height: 100%; }
+.form-body { padding: 14px 14px 36px; display: flex; flex-direction: column; gap: 14px; }
+.form-intro p { margin: 0; font-size: .82rem; color: #475569; line-height: 1.4; }
+.form-intro strong { color: #1e293b; }
+.form-card { margin: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px rgba(15,23,42,.06); border: 1px solid #eef2f6; }
+.card-pad { padding: 16px; }
+.section-heading { margin: 0 0 10px; font-size: 1rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.section-heading ion-icon { color: var(--ion-color-primary); font-size: 1.15rem; }
+.clean-list { padding: 0; background: transparent; }
+.clean-list ion-item { --padding-start: 0; --inner-padding-end: 0; --background: transparent; }
+.race-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.race-chip { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 4px 10px; border-radius: 99px; font-size: .74rem; font-weight: 600; }
+.race-chip.active { background: #0d8a5c; color: #fff; border-color: #0d8a5c; }
+.date-field { width: 100%; padding: 6px 0 2px; }
+.date-label { display: block; font-size: .78rem; color: #475569; }
+.map-container { position: relative; height: 270px; margin-top: 8px; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
+.editor-map { width: 100%; height: 100%; z-index: 1; }
+.map-empty-overlay {
+  position: absolute; inset: 0; z-index: 500; background: rgba(15,23,42,.48);
+  color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 16px; text-align: center; font-size: .82rem; font-weight: 600; pointer-events: none;
+}
+.map-empty-overlay ion-icon { font-size: 1.6rem; }
+.form-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }

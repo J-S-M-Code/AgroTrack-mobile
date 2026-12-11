@@ -68,6 +68,26 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'animales',
+    loadComponent: () => import('./feature/animales/animales.page').then(m => m.AnimalesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/nuevo',
+    loadComponent: () => import('./feature/animales/pages/animal-form/animal-form.page').then(m => m.AnimalFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/editar/:id',
+    loadComponent: () => import('./feature/animales/pages/animal-form/animal-form.page').then(m => m.AnimalFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/:id',
+    loadComponent: () => import('./feature/animales/pages/animal-detalle/animal-detalle.page').then(m => m.AnimalDetallePage),
+    canActivate: [authGuard]
+  },
+  {
     path: 'novedades',
     loadComponent: () => import('./feature/novedades/novedades.page').then(m => m.NovedadesPage),
     canActivate: [authGuard]
