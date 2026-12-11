@@ -164,8 +164,10 @@ export class AnimalDetallePage
   novedadesAnimal: Novedad[] = [];
   novedadesFiltradas: Novedad[] = [];
   filtroNovedad: FiltroNovedadAnimal = 'Todas';
+  mostrarTodasNovedades = false;
 
   eventosSanitarios: HealthEventRecord[] = [];
+  mostrarTodosSanidad = false;
   ultimaTelemetria: TelemetryEvent | null = null;
 
   isLoading = true;
@@ -331,6 +333,26 @@ export class AnimalDetallePage
     return this.novedadesAnimal.filter((n) => n.tipo === 'Nota').length;
   }
 
+  get novedadesVisibles(): Novedad[] {
+    return this.mostrarTodasNovedades
+      ? this.novedadesFiltradas
+      : this.novedadesFiltradas.slice(0, 3);
+  }
+
+  get eventosSanitariosVisibles(): HealthEventRecord[] {
+    return this.mostrarTodosSanidad
+      ? this.eventosSanitarios
+      : this.eventosSanitarios.slice(0, 3);
+  }
+
+  toggleMostrarTodasNovedades(): void {
+    this.mostrarTodasNovedades = !this.mostrarTodasNovedades;
+  }
+
+  toggleMostrarTodosSanidad(): void {
+    this.mostrarTodosSanidad = !this.mostrarTodosSanidad;
+  }
+
   get lotesDestinoMovimiento(): Lot[] {
     return this.lotesGanaderos.filter(
       (l) => l.id !== (this.animal?.loteId || '')
@@ -396,17 +418,22 @@ export class AnimalDetallePage
             ? (collars || []).find((c) => c.id === animal.collarId) || null
             : null;
 
-          this.novedadesAnimal = (alerts || []).filter((nov) => {
-            const esDelAnimal =
-              !!nov.relatedAnimalId &&
-              String(nov.relatedAnimalId) === String(animal.id);
-            const esDelLote =
-              !nov.relatedAnimalId &&
-              !!animal.loteId &&
-              !!nov.relatedLotId &&
-              String(nov.relatedLotId) === String(animal.loteId);
-            return esDelAnimal || esDelLote;
-          });
+          this.novedadesAnimal = (alerts || [])
+            .filter((nov) => {
+              const esDelAnimal =
+                !!nov.relatedAnimalId &&
+                String(nov.relatedAnimalId) === String(animal.id);
+              const esDelLote =
+                !nov.relatedAnimalId &&
+                !!animal.loteId &&
+                !!nov.relatedLotId &&
+                String(nov.relatedLotId) === String(animal.loteId);
+              return esDelAnimal || esDelLote;
+            })
+            .sort(
+              (a, b) =>
+                new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+            );
           this.aplicarFiltroNovedad(this.filtroNovedad);
 
           this.eventosSanitarios = healthHistory || [];
@@ -458,6 +485,7 @@ export class AnimalDetallePage
 
   aplicarFiltroNovedad(filtro: FiltroNovedadAnimal): void {
     this.filtroNovedad = filtro;
+    this.mostrarTodasNovedades = false;
     if (filtro === 'Todas') {
       this.novedadesFiltradas = [...this.novedadesAnimal];
     } else {

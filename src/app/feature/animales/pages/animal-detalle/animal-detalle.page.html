@@ -221,8 +221,8 @@
           </div>
 
           @if (novedadesFiltradas.length > 0) {
-            <div class="records-list">
-              @for (novedad of novedadesFiltradas; track novedad.id) {
+            <div class="records-list" [class.scrollable-list]="mostrarTodasNovedades">
+              @for (novedad of novedadesVisibles; track novedad.id) {
                 <button
                   type="button"
                   class="record-item"
@@ -242,6 +242,17 @@
                 </button>
               }
             </div>
+            @if (novedadesFiltradas.length > 3) {
+              <ion-button
+                class="toggle-more-btn"
+                expand="block"
+                fill="clear"
+                size="small"
+                color="primary"
+                (click)="toggleMostrarTodasNovedades()">
+                {{ mostrarTodasNovedades ? 'Mostrar solo las últimas 3' : 'Ver todas (' + novedadesFiltradas.length + ')' }}
+              </ion-button>
+            }
           } @else {
             <div class="inline-empty">No hay novedades ni alertas registradas para este filtro.</div>
           }
@@ -265,8 +276,8 @@
           </div>
 
           @if (eventosSanitarios.length > 0) {
-            <div class="records-list mt-10">
-              @for (ev of eventosSanitarios; track ev.id) {
+            <div class="records-list mt-10" [class.scrollable-list]="mostrarTodosSanidad">
+              @for (ev of eventosSanitariosVisibles; track ev.id) {
                 <div class="health-item">
                   <div class="record-top">
                     <strong>{{ ev.treatment }}</strong>
@@ -286,6 +297,17 @@
                 </div>
               }
             </div>
+            @if (eventosSanitarios.length > 3) {
+              <ion-button
+                class="toggle-more-btn"
+                expand="block"
+                fill="clear"
+                size="small"
+                color="primary"
+                (click)="toggleMostrarTodosSanidad()">
+                {{ mostrarTodosSanidad ? 'Mostrar solo los últimos 3' : 'Ver todos (' + eventosSanitarios.length + ')' }}
+              </ion-button>
+            }
           } @else {
             <div class="inline-empty mt-10">
               No hay eventos sanitarios registrados recientemente desde este dispositivo.

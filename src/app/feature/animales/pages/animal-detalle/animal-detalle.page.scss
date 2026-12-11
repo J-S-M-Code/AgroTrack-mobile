@@ -38,7 +38,7 @@
 .record-origin, .acta-chip { font-size: .72rem; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: #fff; color: #475569; }
 .record-foot { font-size: .74rem; color: #64748b; }
 .mt-10 { margin-top: 10px; }
-.map-box { position: relative; height: clamp(340px, 46vh, 450px); border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+.map-box { position: relative; height: clamp(340px, 46vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
 .detail-map { width: 100%; height: 100%; z-index: 1; }
 .map-legend { position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(255,255,255,.94); padding: 6px 10px; border-radius: 8px; z-index: 500; font-size: .76rem; color: #475569; pointer-events: none; }
 .telemetry-legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

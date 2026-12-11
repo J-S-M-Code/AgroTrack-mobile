@@ -130,8 +130,8 @@
             <div class="inline-empty">Área destinada a reserva natural o conservación.</div>
           } @else {
             @if (animalesRelacionados.length > 0) {
-              <div class="animals-list">
-                @for (animal of animalesRelacionados; track animal.id) {
+              <div class="animals-list" [class.scrollable-list]="mostrarTodosAnimales">
+                @for (animal of animalesVisibles; track animal.id) {
                   <button
                     type="button"
                     class="animal-row"
@@ -147,6 +147,17 @@
                   </button>
                 }
               </div>
+              @if (animalesRelacionados.length > 3) {
+                <ion-button
+                  class="toggle-more-btn"
+                  expand="block"
+                  fill="clear"
+                  size="small"
+                  color="primary"
+                  (click)="toggleMostrarTodosAnimales()">
+                  {{ mostrarTodosAnimales ? 'Mostrar solo 3' : 'Ver todos (' + animalesRelacionados.length + ')' }}
+                </ion-button>
+              }
               <p class="animals-total">Total en lote: {{ animalesRelacionados.length }} animales</p>
             } @else {
               <div class="inline-empty">

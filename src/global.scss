@@ -261,3 +261,5 @@
 .agro-act-arr { color: #94a3b8; }
 .agro-act-btn.danger .agro-act-arr { color: #dc2626; }
 .agro-act-cancel { margin: 12px 0 0; --border-width: 1.5px; --background: #fff; font-weight: 600; }
+.scrollable-list { max-height: 360px; overflow-y: auto; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+.toggle-more-btn { margin-top: 6px; font-weight: 600; }

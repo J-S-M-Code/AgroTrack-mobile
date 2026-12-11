@@ -160,10 +160,10 @@
           <ion-segment-button value="Comentario"><ion-label>Comentarios</ion-label></ion-segment-button>
         </ion-segment>
 
-        <div class="events-list" *ngIf="eventosFiltrados.length > 0; else emptyEvents">
+        <div class="events-list" [class.scrollable-list]="mostrarTodosEventos" *ngIf="eventosFiltrados.length > 0; else emptyEvents">
           <div
             class="event-item"
-            *ngFor="let ev of eventosFiltrados"
+            *ngFor="let ev of eventosVisibles"
             [ngClass]="ev.tipo.toLowerCase()"
             (click)="verEventoCampo(ev)">
             <ion-icon class="event-icon" [name]="getIconoEvento(ev.tipo)"></ion-icon>
@@ -176,6 +176,17 @@
             </div>
           </div>
         </div>
+
+        <ion-button
+          *ngIf="eventosFiltrados.length > 3"
+          class="toggle-more-btn"
+          expand="block"
+          fill="clear"
+          size="small"
+          color="primary"
+          (click)="toggleMostrarTodosEventos()">
+          {{ mostrarTodosEventos ? 'Mostrar solo los últimos 3' : 'Ver todos los registros (' + eventosFiltrados.length + ')' }}
+        </ion-button>
 
         <ng-template #emptyEvents>
           <div class="inline-empty">No hay registros en el cuaderno para este filtro.</div>

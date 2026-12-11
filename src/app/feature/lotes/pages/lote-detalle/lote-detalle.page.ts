@@ -203,6 +203,18 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
     return ['OWNER', 'FOREMAN'].includes(this.userRole);
   }
 
+  mostrarTodosAnimales = false;
+
+  get animalesVisibles(): Animal[] {
+    return this.mostrarTodosAnimales
+      ? this.animalesRelacionados
+      : this.animalesRelacionados.slice(0, 3);
+  }
+
+  toggleMostrarTodosAnimales(): void {
+    this.mostrarTodosAnimales = !this.mostrarTodosAnimales;
+  }
+
   get isLivestockLot(): boolean {
     return LIVESTOCK_LOT_TYPES.includes(this.lote?.type as LotType);
   }
