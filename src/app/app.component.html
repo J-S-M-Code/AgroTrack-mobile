@@ -35,7 +35,7 @@
             </ion-item>
 
             <ng-container *ngIf="(contextService.userRole$ | async) === 'OWNER' || (contextService.userRole$ | async) === 'FOREMAN' || (contextService.userRole$ | async) === 'APPLICATOR' || (contextService.userRole$ | async) === 'AGRONOMIST'">
-              <ion-item button>
+              <ion-item button routerLink="/mapas-espectrales" routerDirection="root">
                 <ion-icon slot="start" name="layers-outline"></ion-icon>
                 <ion-label>Mapas Espectrales</ion-label>
               </ion-item>

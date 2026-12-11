@@ -11,6 +11,7 @@ import { ContextService } from '../../../../core/services/context.service';
 import { LotService } from '../../../../core/services/lot.service';
 import { SyncService } from '../../../../core/services/sync.service';
 import { UserService } from '../../../../core/services/user.service';
+import { TelemetryEvent, WebsocketService } from '../../../../core/services/websocket.service';
 import { AnimalDetallePage } from './animal-detalle.page';
 
 describe('AnimalDetallePage', () => {
@@ -18,8 +19,12 @@ describe('AnimalDetallePage', () => {
   let fixture: ComponentFixture<AnimalDetallePage>;
   let router: Router;
   let animalServiceMock: any;
+  let telemetry$: Subject<TelemetryEvent>;
+  let alertsWs$: Subject<any>;
 
   beforeEach(async () => {
+    telemetry$ = new Subject<TelemetryEvent>();
+    alertsWs$ = new Subject<any>();
     animalServiceMock = {
       getAnimalById: vi.fn().mockReturnValue(
         of({
@@ -90,11 +95,37 @@ describe('AnimalDetallePage', () => {
             getCollarsByFarm: vi.fn().mockReturnValue(
               of([{ id: 'col-1', rfid: 'COL-RFID-1', modelo: 'GPS-Pro', bateria: 88, rawState: 'ASSIGNED' }])
             ),
+            getLatestGpsPosition: vi.fn().mockReturnValue(of(null)),
           },
         },
         {
           provide: AlertService,
-          useValue: { getAlertsByFarm: vi.fn().mockReturnValue(of([])) },
+          useValue: {
+            getAlertsByFarm: vi.fn().mockReturnValue(of([])),
+            mapAlert: vi.fn((raw: any) => ({
+              id: raw.id,
+              fecha: new Date(),
+              tipo: 'Alerta',
+              prioridad: 'Crítica',
+              rawRecordType: 'ALERT',
+              rawPriority: 'CRITICAL',
+              rawAlertType: 'SYSTEM_AUTOMATIC',
+              origen: 'Sistema',
+              titulo: raw.title,
+              descripcion: raw.description,
+              imagenes: [],
+              rawImages: [],
+              relatedAnimalId: raw.relatedAnimalId,
+              relaciones: [],
+            })),
+          },
+        },
+        {
+          provide: WebsocketService,
+          useValue: {
+            watchTelemetry: vi.fn().mockReturnValue(telemetry$.asObservable()),
+            watchAlerts: vi.fn().mockReturnValue(alertsWs$.asObservable()),
+          },
         },
         {
           provide: ContextService,
@@ -170,5 +201,26 @@ describe('AnimalDetallePage', () => {
       'Venta a feria'
     );
     expect(router.navigate).toHaveBeenCalledWith(['/animales']);
+  });
+
+  it('updates live telemetry state and prepends incoming geofence alert via WebSocket', () => {
+    telemetry$.next({
+      collarId: 'col-1',
+      animalId: 'anim-1',
+      latitude: -29.155,
+      longitude: -67.485,
+      timestamp: '2026-12-11T18:40:00',
+      outOfBounds: true,
+    });
+    expect(component.ultimaTelemetria?.outOfBounds).toBe(true);
+
+    alertsWs$.next({
+      id: 'ws-alert-1',
+      title: 'Animal fuera de geocerca: AR 032 555',
+      description: 'El ejemplar salió del potrero',
+      relatedAnimalId: 'anim-1',
+    });
+    expect(component.novedadesAnimal.length).toBe(1);
+    expect(component.alertasActivasCount).toBe(1);
   });
 });

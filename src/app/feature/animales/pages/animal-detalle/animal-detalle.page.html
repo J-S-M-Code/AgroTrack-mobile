@@ -310,11 +310,22 @@
             }
           </div>
 
-          @if (loteActual && loteActual.polygon.length > 0) {
+          @if ((loteActual && loteActual.polygon.length > 0) || ultimaTelemetria) {
             <div class="map-box mt-10">
               <div id="mapa-animal-detalle" class="detail-map"></div>
-              <div class="map-legend">
-                Potrero: <strong>{{ loteActual.name }}</strong> ({{ loteActual.hectares }} ha)
+              <div class="map-legend telemetry-legend">
+                <div>
+                  @if (loteActual) {
+                    Potrero: <strong>{{ loteActual.name }}</strong> ({{ loteActual.hectares }} ha)
+                  } @else {
+                    <strong>Rastreo GPS en vivo</strong>
+                  }
+                </div>
+                @if (ultimaTelemetria) {
+                  <span class="geo-badge" [class.out]="ultimaTelemetria.outOfBounds">
+                    {{ ultimaTelemetria.outOfBounds ? '¡Fuera de geocerca!' : 'En potrero' }}
+                  </span>
+                }
               </div>
             </div>
           } @else {

@@ -63,8 +63,8 @@ import {
   warningOutline,
 } from 'ionicons/icons';
 import * as L from 'leaflet';
-import { Subject, forkJoin, from, of } from 'rxjs';
-import { catchError, takeUntil } from 'rxjs/operators';
+import { Subject, Subscription, forkJoin, from, of } from 'rxjs';
+import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import {
   Animal,
@@ -82,6 +82,10 @@ import { ContextService } from '../../../../core/services/context.service';
 import { LotService } from '../../../../core/services/lot.service';
 import { SyncService } from '../../../../core/services/sync.service';
 import { UserService } from '../../../../core/services/user.service';
+import {
+  TelemetryEvent,
+  WebsocketService,
+} from '../../../../core/services/websocket.service';
 
 export type FiltroNovedadAnimal = 'Todas' | 'Alerta' | 'Nota';
 
@@ -129,11 +133,15 @@ export class AnimalDetallePage
   private authService = inject(AuthService);
   private userService = inject(UserService);
   private syncService = inject(SyncService);
+  private websocketService = inject(WebsocketService);
   private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
 
   private destroy$ = new Subject<void>();
+  private wsSub?: Subscription;
   private map?: L.Map;
+  private animalMarker?: L.Marker;
+  private lotPolygonLayer?: L.Polygon;
   private pendingActionAfterDismiss:
     | 'editar'
     | 'mover'
@@ -158,6 +166,7 @@ export class AnimalDetallePage
   filtroNovedad: FiltroNovedadAnimal = 'Todas';
 
   eventosSanitarios: HealthEventRecord[] = [];
+  ultimaTelemetria: TelemetryEvent | null = null;
 
   isLoading = true;
   errorMessage = '';
@@ -292,6 +301,7 @@ export class AnimalDetallePage
   }
 
   ngOnDestroy(): void {
+    this.wsSub?.unsubscribe();
     this.destruirMapa();
     this.destroy$.next();
     this.destroy$.complete();
@@ -353,10 +363,25 @@ export class AnimalDetallePage
         .pipe(catchError(() => of([] as Novedad[]))),
       healthHistory: from(this.animalService.getLocalHealthHistory(this.animalId)),
     })
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        switchMap((res) =>
+          (res.animal?.collarId
+            ? this.collarService.getLatestGpsPosition(
+                res.animal.collarId,
+                this.farmId
+              )
+            : of(null)
+          ).pipe(
+            catchError(() => of(null)),
+            switchMap((latestTelemetry) => of({ ...res, latestTelemetry }))
+          )
+        ),
+        takeUntil(this.destroy$)
+      )
       .subscribe({
-        next: ({ animal, lots, collars, alerts, healthHistory }) => {
+        next: ({ animal, lots, collars, alerts, healthHistory, latestTelemetry }) => {
           this.animal = animal;
+          this.ultimaTelemetria = latestTelemetry || null;
           this.lotesGanaderos = (lots || []).filter(
             (l) => l.type !== 'AGRICULTURAL' && l.state !== 'INACTIVE'
           );
@@ -387,11 +412,12 @@ export class AnimalDetallePage
           this.eventosSanitarios = healthHistory || [];
           this.isLoading = false;
           if (refresherEvent) refresherEvent.target.complete();
+          this.suscribirseATiempoReal(this.farmId);
           this.cdr.detectChanges();
 
           setTimeout(() => {
             this.destruirMapa();
-            if (this.loteActual?.polygon?.length) {
+            if (this.loteActual?.polygon?.length || this.ultimaTelemetria) {
               this.inicializarMapa();
             }
           }, 180);
@@ -700,14 +726,118 @@ export class AnimalDetallePage
       });
   }
 
+  private suscribirseATiempoReal(farmId: string): void {
+    this.wsSub?.unsubscribe();
+    this.wsSub = new Subscription();
+
+    this.wsSub.add(
+      this.websocketService
+        .watchTelemetry(farmId)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (evt) => {
+            if (!this.animal) return;
+            const matchByAnimal =
+              !!evt.animalId && String(evt.animalId) === String(this.animal.id);
+            const matchByCollar =
+              !!this.animal.collarId &&
+              String(evt.collarId) === String(this.animal.collarId);
+            if (!matchByAnimal && !matchByCollar) return;
+
+            this.ultimaTelemetria = evt;
+            this.actualizarMarcadorEnVivo(evt);
+            this.cdr.detectChanges();
+          },
+          error: () => {},
+        })
+    );
+
+    this.wsSub.add(
+      this.websocketService
+        .watchAlerts(farmId)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (rawAlert) => {
+            if (!this.animal || !rawAlert) return;
+            const mapped = this.alertService.mapAlert(rawAlert);
+            const esDelAnimal =
+              !!mapped.relatedAnimalId &&
+              String(mapped.relatedAnimalId) === String(this.animal.id);
+            const esDelLote =
+              !mapped.relatedAnimalId &&
+              !!this.animal.loteId &&
+              !!mapped.relatedLotId &&
+              String(mapped.relatedLotId) === String(this.animal.loteId);
+
+            if (!esDelAnimal && !esDelLote) return;
+            if (this.novedadesAnimal.some((n) => n.id === mapped.id)) return;
+
+            this.novedadesAnimal = [mapped, ...this.novedadesAnimal];
+            this.aplicarFiltroNovedad(this.filtroNovedad);
+            this.cdr.detectChanges();
+          },
+          error: () => {},
+        })
+    );
+  }
+
+  private buildAnimalMarkerIcon(outOfBounds: boolean): L.DivIcon {
+    const color = outOfBounds ? '#dc2626' : '#0d8a5c';
+    const ring = outOfBounds
+      ? '0 0 0 6px rgba(220,38,38,0.28), 0 0 12px rgba(0,0,0,.45)'
+      : '0 0 10px rgba(0,0,0,.45)';
+    return L.divIcon({
+      className: '',
+      html: `<div style="background:${color};border:2.5px solid #fff;width:18px;height:18px;border-radius:50%;box-shadow:${ring};"></div>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+  }
+
+  private actualizarMarcadorEnVivo(evt: TelemetryEvent): void {
+    if (evt.latitude == null || evt.longitude == null) return;
+    if (!this.map) {
+      this.inicializarMapa();
+      return;
+    }
+
+    const pos: L.LatLngExpression = [evt.latitude, evt.longitude];
+    const popupHtml = `<b>${this.animal?.caravanaVisual || this.animal?.caravanaSenasa || 'Animal'}</b><br>${evt.outOfBounds ? '¡Fuera de geocerca!' : this.loteActual?.name || 'Dentro del potrero'}`;
+
+    if (this.animalMarker) {
+      this.animalMarker.setLatLng(pos);
+      this.animalMarker.setIcon(this.buildAnimalMarkerIcon(evt.outOfBounds));
+      this.animalMarker.setPopupContent(popupHtml);
+    } else {
+      this.animalMarker = L.marker(pos, {
+        icon: this.buildAnimalMarkerIcon(evt.outOfBounds),
+      })
+        .addTo(this.map)
+        .bindPopup(popupHtml);
+    }
+
+    if (this.lotPolygonLayer) {
+      const bounds = this.lotPolygonLayer.getBounds().extend(pos);
+      this.map.fitBounds(bounds, { padding: [22, 22], maxZoom: 18 });
+    } else {
+      this.map.panTo(pos);
+    }
+  }
+
   private inicializarMapa(): void {
     const container = document.getElementById('mapa-animal-detalle');
-    if (!container || !this.animal || !this.loteActual?.polygon?.length) {
+    if (
+      !container ||
+      !this.animal ||
+      (!this.loteActual?.polygon?.length && !this.ultimaTelemetria)
+    ) {
       return;
     }
     this.destruirMapa();
 
-    const defaultCenter: L.LatLngExpression = [-29.161, -67.4983];
+    const defaultCenter: L.LatLngExpression = this.ultimaTelemetria
+      ? [this.ultimaTelemetria.latitude, this.ultimaTelemetria.longitude]
+      : [-29.161, -67.4983];
     this.map = L.map(container, { zoomControl: false }).setView(
       defaultCenter,
       15
@@ -719,28 +849,35 @@ export class AnimalDetallePage
       subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
     }).addTo(this.map);
 
-    const geocerca = L.polygon(this.loteActual.polygon, {
-      color: '#ffffff',
-      weight: 2,
-      fillColor: '#0d8a5c',
-      fillOpacity: 0.25,
-    }).addTo(this.map);
+    let markerPos: L.LatLngExpression = defaultCenter;
+    if (this.loteActual?.polygon?.length) {
+      this.lotPolygonLayer = L.polygon(this.loteActual.polygon, {
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#0d8a5c',
+        fillOpacity: 0.25,
+      }).addTo(this.map);
 
-    const bounds = geocerca.getBounds();
-    this.map.fitBounds(bounds, { padding: [18, 18] });
+      const bounds = this.lotPolygonLayer.getBounds();
+      if (this.ultimaTelemetria) {
+        markerPos = [
+          this.ultimaTelemetria.latitude,
+          this.ultimaTelemetria.longitude,
+        ];
+        bounds.extend(markerPos);
+      } else {
+        markerPos = bounds.getCenter();
+      }
+      this.map.fitBounds(bounds, { padding: [22, 22], maxZoom: 18 });
+    }
 
-    const center = bounds.getCenter();
-    const animalIcon = L.divIcon({
-      className: '',
-      html: '<div style="background:#ef4444;border:2px solid #fff;width:16px;height:16px;border-radius:50%;box-shadow:0 0 10px rgba(0,0,0,.45);"></div>',
-      iconSize: [16, 16],
-      iconAnchor: [8, 8],
-    });
-
-    L.marker(center, { icon: animalIcon })
+    const outOfBounds = !!this.ultimaTelemetria?.outOfBounds;
+    this.animalMarker = L.marker(markerPos, {
+      icon: this.buildAnimalMarkerIcon(outOfBounds),
+    })
       .addTo(this.map)
       .bindPopup(
-        `<b>${this.animal.caravanaVisual || this.animal.caravanaSenasa}</b><br>${this.loteActual.name}`
+        `<b>${this.animal.caravanaVisual || this.animal.caravanaSenasa}</b><br>${outOfBounds ? '¡Fuera de geocerca!' : this.loteActual?.name || 'Ubicación GPS'}`
       );
   }
 
@@ -748,6 +885,8 @@ export class AnimalDetallePage
     if (this.map) {
       this.map.remove();
       this.map = undefined;
+      this.animalMarker = undefined;
+      this.lotPolygonLayer = undefined;
     }
   }
 

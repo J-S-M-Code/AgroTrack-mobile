@@ -148,6 +148,11 @@ src/app/feature/animales/
 2. **Minimapa Satelital del Potrero:**
    - Contenedor Leaflet de altura cómoda (`260px`) que dibuja y encuadra automáticamente la geocerca del lote ganadero seleccionado al cambiar `assignedLotId`.
 
+- [x] **Telemetría IoT y Alertas en Vivo (`AnimalDetallePage`):**
+  - `WebsocketService.watchTelemetry(farmId)` suscripto a `/topic/farms/${farmId}/telemetry` y `watchAlerts(farmId)` a `/topic/farms/${farmId}/alerts`.
+  - `CollarService.getLatestGpsPosition(collarId, farmId)` (`GET /api/v1/collars/{collarId}/gps/latest`) para posicionar el marcador en la última coordenada real al abrir la ficha.
+  - Actualización en vivo de marcador Leaflet (verde dentro del potrero, rojo al salir de la geocerca) con insignia `En potrero` / `¡Fuera de geocerca!` e incorporación inmediata de alertas automáticas en la sección *Novedades y Alertas*.
+
 ---
 
 ## 5. Plan de Verificación y Criterios de Aceptación

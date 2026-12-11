@@ -48,6 +48,16 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'mapas-espectrales',
+    loadComponent: () => import('./feature/mapas-espectrales/mapas-espectrales.page').then(m => m.MapasEspectralesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'mapas-espectrales/:id',
+    loadComponent: () => import('./feature/mapas-espectrales/pages/mapa-espectral-detalle/mapa-espectral-detalle.page').then(m => m.MapaEspectralDetallePage),
+    canActivate: [authGuard]
+  },
+  {
     path: 'cultivos',
     loadComponent: () => import('./feature/cultivos/cultivos.page').then(m => m.CultivosPage),
     canActivate: [authGuard]
