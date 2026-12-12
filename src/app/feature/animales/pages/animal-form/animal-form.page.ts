@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -6,11 +5,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBackButton,
@@ -73,7 +68,6 @@ import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
   styleUrls: ['./animal-form.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     IonHeader,
     IonToolbar,
@@ -408,8 +402,8 @@ export class AnimalFormPage implements OnInit, OnDestroy, ViewDidEnter {
           saved.isPendingSync
             ? 'Guardado en cola local para sincronizar al recuperar conexión.'
             : this.esEdicion
-              ? 'Datos del animal actualizados correctamente.'
-              : 'Animal registrado exitosamente.',
+            ? 'Datos del animal actualizados correctamente.'
+            : 'Animal registrado exitosamente.',
           'success'
         );
         void this.router.navigate(['/animales', saved.id], {

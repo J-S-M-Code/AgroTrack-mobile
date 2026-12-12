@@ -8,7 +8,7 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="form-body">
+  <form class="form-body" [formGroup]="tareaForm" (ngSubmit)="guardarTarea()" novalidate>
     <div class="form-intro">
       <p>
         Asigna una labor operativa en <strong>{{ farmName || 'la finca activa' }}</strong>.
@@ -16,10 +16,12 @@
       </p>
     </div>
 
-    <div class="error-banner" *ngIf="formError">
-      <ion-icon name="warning-outline"></ion-icon>
-      <span>{{ formError }}</span>
-    </div>
+    @if (formError) {
+      <div class="error-banner">
+        <ion-icon name="warning-outline"></ion-icon>
+        <span>{{ formError }}</span>
+      </div>
+    }
 
     <!-- 1. Datos de la Labor -->
     <ion-card class="form-card">
@@ -35,19 +37,26 @@
               label="Título de la Tarea *"
               labelPlacement="stacked"
               placeholder="Ej: Aplicación foliar en sector norte"
-              [(ngModel)]="titulo">
+              formControlName="titulo">
             </ion-input>
           </ion-item>
+          @if (isInvalid('titulo')) {
+            <ion-note color="danger" class="ion-padding-start" style="display: block; font-size: 0.78rem; padding-top: 4px;">
+              Ingresa un título de al menos 3 caracteres.
+            </ion-note>
+          }
 
           <ion-item>
             <ion-select
               label="Tipo de Acción *"
               labelPlacement="stacked"
-              [(ngModel)]="accionType"
+              formControlName="accionType"
               interface="popover">
-              <ion-select-option *ngFor="let a of accionesOpciones" [value]="a.value">
-                {{ a.label }}
-              </ion-select-option>
+              @for (a of accionesOpciones; track a.value) {
+                <ion-select-option [value]="a.value">
+                  {{ a.label }}
+                </ion-select-option>
+              }
             </ion-select>
           </ion-item>
 
@@ -55,11 +64,13 @@
             <ion-select
               label="Prioridad *"
               labelPlacement="stacked"
-              [(ngModel)]="priority"
+              formControlName="priority"
               interface="popover">
-              <ion-select-option *ngFor="let p of prioridadesOpciones" [value]="p.value">
-                {{ p.label }}
-              </ion-select-option>
+              @for (p of prioridadesOpciones; track p.value) {
+                <ion-select-option [value]="p.value">
+                  {{ p.label }}
+                </ion-select-option>
+              }
             </ion-select>
           </ion-item>
 
@@ -68,8 +79,13 @@
             <input
               type="date"
               class="native-date-input"
-              [(ngModel)]="fechaVencimiento" />
+              formControlName="fechaVencimiento" />
           </ion-item>
+          @if (isInvalid('fechaVencimiento')) {
+            <ion-note color="danger" class="ion-padding-start" style="display: block; font-size: 0.78rem; padding-top: 4px;">
+              Selecciona una fecha límite de ejecución.
+            </ion-note>
+          }
 
           <ion-item lines="none">
             <ion-textarea
@@ -77,7 +93,7 @@
               labelPlacement="stacked"
               rows="3"
               placeholder="Detalla insumos, dosis, herramientas o recomendaciones (opcional)..."
-              [(ngModel)]="descripcion">
+              formControlName="descripcion">
             </ion-textarea>
           </ion-item>
         </ion-list>
@@ -97,26 +113,35 @@
             <ion-select
               label="Personal Responsable *"
               labelPlacement="stacked"
-              [(ngModel)]="personalIdSeleccionado"
+              formControlName="personalIdSeleccionado"
               placeholder="Seleccionar integrante..."
               interface="popover">
-              <ion-select-option *ngFor="let u of personalDisponible" [value]="u.id">
-                {{ u.name }} {{ u.lastName || '' }} ({{ getRolLabel(u.role) }})
-              </ion-select-option>
+              @for (u of personalDisponible; track u.id) {
+                <ion-select-option [value]="u.id">
+                  {{ u.name }} {{ u.lastName || '' }} ({{ getRolLabel(u.role) }})
+                </ion-select-option>
+              }
             </ion-select>
           </ion-item>
+          @if (isInvalid('personalIdSeleccionado')) {
+            <ion-note color="danger" class="ion-padding-start" style="display: block; font-size: 0.78rem; padding-top: 4px;">
+              Debes seleccionar un integrante responsable.
+            </ion-note>
+          }
 
           <ion-item lines="none">
             <ion-select
               label="Lote Asignado (Opcional)"
               labelPlacement="stacked"
-              [(ngModel)]="loteIdSeleccionado"
+              formControlName="loteIdSeleccionado"
               (ionChange)="onLoteChange()"
               interface="popover">
               <ion-select-option value="">Toda la finca (Sin lote específico)</ion-select-option>
-              <ion-select-option *ngFor="let l of lotesDisponibles" [value]="l.id">
-                {{ l.name }} ({{ l.area | number:'1.1-2' }} ha)
-              </ion-select-option>
+              @for (l of lotesDisponibles; track l.id) {
+                <ion-select-option [value]="l.id">
+                  {{ l.name }} ({{ l.area | areaUnit }})
+                </ion-select-option>
+              }
             </ion-select>
           </ion-item>
         </ion-list>
@@ -125,17 +150,22 @@
         <div class="geo-tools-block">
           <div class="geo-buttons-row">
             <ion-button
+              type="button"
               size="small"
               fill="solid"
               color="primary"
               [disabled]="isGettingGps"
               (click)="usarUbicacionGps()">
-              <ion-spinner *ngIf="isGettingGps" name="crescent" style="width: 14px; height: 14px; margin-right: 6px;"></ion-spinner>
-              <ion-icon *ngIf="!isGettingGps" slot="start" name="navigate-outline"></ion-icon>
+              @if (isGettingGps) {
+                <ion-spinner name="crescent" style="width: 14px; height: 14px; margin-right: 6px;"></ion-spinner>
+              } @else {
+                <ion-icon slot="start" name="navigate-outline"></ion-icon>
+              }
               Usar mi ubicación GPS
             </ion-button>
 
             <ion-button
+              type="button"
               size="small"
               fill="outline"
               color="secondary"
@@ -145,21 +175,25 @@
             </ion-button>
           </div>
 
-          <div class="gps-status-chip" *ngIf="gpsLatLng">
-            <div class="chip-left">
-              <ion-icon name="checkmark-circle-outline"></ion-icon>
-              <span>{{ gpsMensaje }}</span>
+          @if (gpsLatLng) {
+            <div class="gps-status-chip">
+              <div class="chip-left">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+                <span>{{ gpsMensaje }}</span>
+              </div>
+              <button type="button" class="chip-clear" (click)="limpiarPinGps()">Quitar GPS</button>
             </div>
-            <button type="button" class="chip-clear" (click)="limpiarPinGps()">Quitar GPS</button>
-          </div>
+          }
 
-          <div class="gps-status-chip subzone" *ngIf="poligonoDibujadoCoords">
-            <div class="chip-left">
-              <ion-icon name="location-outline"></ion-icon>
-              <span>Área específica delimitada ({{ poligonoDibujadoCoords.length - 1 }} vértices)</span>
+          @if (poligonoDibujadoCoords) {
+            <div class="gps-status-chip subzone">
+              <div class="chip-left">
+                <ion-icon name="location-outline"></ion-icon>
+                <span>Área específica delimitada ({{ poligonoDibujadoCoords.length - 1 }} vértices)</span>
+              </div>
+              <button type="button" class="chip-clear" (click)="limpiarAreaTrabajo()">Borrar área</button>
             </div>
-            <button type="button" class="chip-clear" (click)="limpiarAreaTrabajo()">Borrar área</button>
-          </div>
+          }
 
           <div class="preview-map-container">
             <div id="mapa-tarea-form" class="preview-map"></div>
@@ -181,12 +215,12 @@
         </p>
 
         <div class="camera-buttons-row">
-          <ion-button fill="outline" color="primary" size="small" (click)="capturarFoto('CAMARA')">
+          <ion-button type="button" fill="outline" color="primary" size="small" (click)="capturarFoto('CAMARA')">
             <ion-icon slot="start" name="camera-outline"></ion-icon>
             Tomar Foto
           </ion-button>
 
-          <ion-button fill="outline" color="secondary" size="small" (click)="capturarFoto('GALERIA')">
+          <ion-button type="button" fill="outline" color="secondary" size="small" (click)="capturarFoto('GALERIA')">
             <ion-icon slot="start" name="images-outline"></ion-icon>
             Galería
           </ion-button>
@@ -200,28 +234,34 @@
           hidden
           (change)="onArchivosFallbackSeleccionados($event)" />
 
-        <div class="previews-grid" *ngIf="fotosAdjuntas.length > 0">
-          <div class="preview-item" *ngFor="let foto of fotosAdjuntas; let i = index">
-            <img [src]="foto.previewUrl" alt="Vista previa" />
-            <span class="size-tag">{{ (foto.sizeBytes / 1024 / 1024) | number:'1.1-1' }} MB</span>
-            <button type="button" class="remove-photo-btn" (click)="quitarFoto(i)">
-              <ion-icon name="close-circle"></ion-icon>
-            </button>
+        @if (fotosAdjuntas.length > 0) {
+          <div class="previews-grid">
+            @for (foto of fotosAdjuntas; track foto.previewUrl; let i = $index) {
+              <div class="preview-item">
+                <img [src]="foto.previewUrl" alt="Vista previa" />
+                <span class="size-tag">{{ (foto.sizeBytes / 1024 / 1024) | number:'1.1-1' }} MB</span>
+                <button type="button" class="remove-photo-btn" (click)="quitarFoto(i)">
+                  <ion-icon name="close-circle"></ion-icon>
+                </button>
+              </div>
+            }
           </div>
-        </div>
+        }
       </ion-card-content>
     </ion-card>
 
     <!-- Botones de Acción -->
     <div class="form-actions">
       <ion-button
+        type="submit"
         expand="block"
         color="primary"
-        [disabled]="isSubmitting"
-        (click)="guardarTarea()">
-        <ion-spinner *ngIf="isSubmitting" name="crescent" style="margin-right: 8px;"></ion-spinner>
+        [disabled]="isSubmitting">
+        @if (isSubmitting) {
+          <ion-spinner name="crescent" style="margin-right: 8px;"></ion-spinner>
+        }
         {{ isSubmitting ? 'Guardando y notificando...' : 'Guardar y Asignar Tarea' }}
       </ion-button>
     </div>
-  </div>
+  </form>
 </ion-content>

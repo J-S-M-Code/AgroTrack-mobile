@@ -1,23 +1,66 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectorRef,
+} from '@angular/core';
+
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { finalize } from 'rxjs/operators';
-import { 
-  IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, 
-  IonContent, IonFab, IonFabButton, IonIcon, IonFabList, 
-  IonModal, IonButton, IonList, IonListHeader, IonItem, 
-  IonLabel, IonRadioGroup, IonRadio, IonToggle, IonTextarea, 
-  IonInput, IonSelect, IonSelectOption, IonCheckbox,
-  ViewDidEnter, ViewWillLeave
+import {
+  IonHeader,
+  IonToolbar,
+  IonButtons,
+  IonMenuButton,
+  IonTitle,
+  IonContent,
+  IonFab,
+  IonFabButton,
+  IonIcon,
+  IonFabList,
+  IonModal,
+  IonButton,
+  IonList,
+  IonListHeader,
+  IonItem,
+  IonLabel,
+  IonRadioGroup,
+  IonRadio,
+  IonToggle,
+  IonTextarea,
+  IonInput,
+  IonSelect,
+  IonSelectOption,
+  IonCheckbox,
+  ViewDidEnter,
+  ViewWillLeave,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { 
-  layers, analyticsOutline, optionsOutline, checkmarkOutline, close, closeOutline,
-  scanOutline, prismOutline, earthOutline, shapesOutline, squareOutline,
-  ellipseOutline, arrowUndoOutline, refreshOutline, checkmarkCircle,
-  pawOutline, layersOutline, leafOutline, addOutline, warningOutline, clipboardOutline
+import {
+  layers,
+  analyticsOutline,
+  optionsOutline,
+  checkmarkOutline,
+  close,
+  closeOutline,
+  scanOutline,
+  prismOutline,
+  earthOutline,
+  shapesOutline,
+  squareOutline,
+  ellipseOutline,
+  arrowUndoOutline,
+  refreshOutline,
+  checkmarkCircle,
+  pawOutline,
+  layersOutline,
+  leafOutline,
+  addOutline,
+  warningOutline,
+  clipboardOutline,
 } from 'ionicons/icons';
 
 import * as L from 'leaflet';
@@ -41,15 +84,37 @@ import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
   styleUrls: ['./mapa.page.scss'],
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
-    IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, 
-    IonContent, IonFab, IonFabButton, IonIcon, IonFabList, 
-    IonModal, IonButton, IonList, IonListHeader, IonItem, 
-    IonLabel, IonRadioGroup, IonRadio, IonToggle, IonTextarea, 
-    IonInput, IonSelect, IonSelectOption, IonCheckbox, AreaUnitPipe
-  ]
+    ReactiveFormsModule,
+    IonHeader,
+    IonToolbar,
+    IonButtons,
+    IonMenuButton,
+    IonTitle,
+    IonContent,
+    IonFab,
+    IonFabButton,
+    IonIcon,
+    IonFabList,
+    IonModal,
+    IonButton,
+    IonList,
+    IonListHeader,
+    IonItem,
+    IonLabel,
+    IonRadioGroup,
+    IonRadio,
+    IonToggle,
+    IonTextarea,
+    IonInput,
+    IonSelect,
+    IonSelectOption,
+    IonCheckbox,
+    AreaUnitPipe,
+  ],
 })
-export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy {
+export class MapaPage
+  implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy
+{
   private fb = inject(FormBuilder);
   contextService = inject(ContextService);
   lotService = inject(LotService);
@@ -66,12 +131,12 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   private map: L.Map | undefined;
   fincaActiva: Finca | null = null;
   userRole = '';
-  
+
   // Capas
   private capaFondoSatelite!: L.TileLayer;
   private capaFondoTopografico!: L.TileLayer;
   capaFondoActiva: 'satelite' | 'topografico' = 'satelite';
-  
+
   private fincaPolygonLayer: L.Polygon | undefined;
   private lotesGroup: L.FeatureGroup = L.featureGroup();
   private mapaLayers = new Map<string, L.TileLayer>();
@@ -81,13 +146,13 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   isAnimalesOpen = false;
   isLoteInfoOpen = false;
   isGuardarLoteOpen = false;
-  
+
   // Datos
   lotes: Lot[] = [];
   cultivosFinca: Cultivo[] = [];
   mapasDisponibles: SpectralMap[] = [];
   indicesDisponibles: string[] = [];
-  
+
   // Filtros
   verLimitesFincas = true;
   indiceActivo: string | null = null;
@@ -100,7 +165,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     'Vaquillonas',
     'Vacas',
     'Toros',
-    'Toritos'
+    'Toritos',
   ];
   categoriasSeleccionadas: Set<string> = new Set(this.categoriasSenasa);
 
@@ -155,15 +220,34 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
 
   constructor() {
     addIcons({
-      layers, analyticsOutline, optionsOutline, checkmarkOutline, close, closeOutline,
-      scanOutline, prismOutline, earthOutline, shapesOutline, squareOutline,
-      ellipseOutline, arrowUndoOutline, refreshOutline, checkmarkCircle,
-      pawOutline, layersOutline, leafOutline, addOutline, warningOutline, clipboardOutline
+      layers,
+      analyticsOutline,
+      optionsOutline,
+      checkmarkOutline,
+      close,
+      closeOutline,
+      scanOutline,
+      prismOutline,
+      earthOutline,
+      shapesOutline,
+      squareOutline,
+      ellipseOutline,
+      arrowUndoOutline,
+      refreshOutline,
+      checkmarkCircle,
+      pawOutline,
+      layersOutline,
+      leafOutline,
+      addOutline,
+      warningOutline,
+      clipboardOutline,
     });
   }
 
   get canCreateTasks(): boolean {
-    return ['OWNER', 'FOREMAN', 'AGRONOMIST', 'VETERINARIAN'].includes(this.userRole);
+    return ['OWNER', 'FOREMAN', 'AGRONOMIST', 'VETERINARIAN'].includes(
+      this.userRole
+    );
   }
 
   get canManageCrops(): boolean {
@@ -174,10 +258,15 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     if (!this.selectedLote?.id) return null;
     return (
       this.cultivosFinca.find(
-        c => (c.loteId === this.selectedLote!.id || c.lote === this.selectedLote!.name) && c.phenologicalState !== 'HARVESTED'
+        (c) =>
+          (c.loteId === this.selectedLote!.id ||
+            c.lote === this.selectedLote!.name) &&
+          c.phenologicalState !== 'HARVESTED'
       ) ||
       this.cultivosFinca.find(
-        c => c.loteId === this.selectedLote!.id || c.lote === this.selectedLote!.name
+        (c) =>
+          c.loteId === this.selectedLote!.id ||
+          c.lote === this.selectedLote!.name
       ) ||
       null
     );
@@ -186,14 +275,14 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   ngOnInit() {
     this.contextService.userRole$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(role => {
+      .subscribe((role) => {
         this.userRole = role || '';
         this.cdr.detectChanges();
       });
 
     this.contextService.selectedFarm$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(farm => {
+      .subscribe((farm) => {
         if (farm) {
           const isFarmChange = this.fincaActiva?.id !== farm.id;
           this.fincaActiva = farm;
@@ -238,7 +327,11 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   }
 
   private isMapReady(): boolean {
-    return !!(this.map && (this.map as any)._loaded && (this.map as any)._panes?.mapPane);
+    return !!(
+      this.map &&
+      (this.map as any)._loaded &&
+      (this.map as any)._panes?.mapPane
+    );
   }
 
   private limpiarCapasDeFincaAnterior() {
@@ -247,7 +340,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     } else {
       this.indiceActivo = null;
     }
-    this.mapaLayers.forEach(layer => {
+    this.mapaLayers.forEach((layer) => {
       if (this.isMapReady() && this.map!.hasLayer(layer)) {
         this.map!.removeLayer(layer);
       }
@@ -269,25 +362,31 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   cargarDatosAdicionales() {
     if (!this.fincaActiva) return;
     const farmId = this.fincaActiva.id;
-    
+
     // Cargar mapas espectrales
-    this.spectralMapService.getMapsByFarm(farmId)
+    this.spectralMapService
+      .getMapsByFarm(farmId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (maps) => {
           if (this.fincaActiva?.id !== farmId) return;
-          this.mapasDisponibles = maps.filter(m => !m.mapStatus || m.mapStatus === 'READY');
-          this.indicesDisponibles = Array.from(new Set(this.mapasDisponibles.map(m => m.indexType)));
+          this.mapasDisponibles = maps.filter(
+            (m) => !m.mapStatus || m.mapStatus === 'READY'
+          );
+          this.indicesDisponibles = Array.from(
+            new Set(this.mapasDisponibles.map((m) => m.indexType))
+          );
           this.cdr.detectChanges();
         },
         error: (err) => {
           console.error('Error al cargar mapas espectrales:', err);
           this.cdr.detectChanges();
-        }
+        },
       });
 
     // Cargar lotes
-    this.lotService.getLotsByFarm(farmId)
+    this.lotService
+      .getLotsByFarm(farmId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (lotes) => {
@@ -302,14 +401,15 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
         error: (err) => {
           console.error('Error al cargar lotes:', err);
           this.cdr.detectChanges();
-        }
+        },
       });
 
     this.cargarCultivosDeFinca(farmId);
   }
 
   private cargarCultivosDeFinca(farmId: string) {
-    this.cropService.getCropsByFarm(farmId)
+    this.cropService
+      .getCropsByFarm(farmId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (crops) => {
@@ -319,7 +419,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
         },
         error: () => {
           this.cultivosFinca = [];
-        }
+        },
       });
   }
 
@@ -373,14 +473,20 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     }
 
     // Determinar centro inicial
-    let centerLat = -29.1610;
+    let centerLat = -29.161;
     let centerLon = -67.4983;
 
     if (this.fincaActiva) {
-      if (this.fincaActiva.lat !== undefined && this.fincaActiva.lon !== undefined) {
+      if (
+        this.fincaActiva.lat !== undefined &&
+        this.fincaActiva.lon !== undefined
+      ) {
         centerLat = this.fincaActiva.lat;
         centerLon = this.fincaActiva.lon;
-      } else if (this.fincaActiva.polygon && this.fincaActiva.polygon.length > 0) {
+      } else if (
+        this.fincaActiva.polygon &&
+        this.fincaActiva.polygon.length > 0
+      ) {
         centerLat = this.fincaActiva.polygon[0][0];
         centerLon = this.fincaActiva.polygon[0][1];
       }
@@ -390,20 +496,26 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       center: [centerLat, centerLon],
       zoom: 14,
       maxZoom: 22,
-      zoomControl: false
+      zoomControl: false,
     });
 
     // Capa Satélite Google (igual a la web pero en HTTPS para evitar bloqueo de Mixed Content en WebView)
-    this.capaFondoSatelite = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-      maxZoom: 22,
-      maxNativeZoom: 20,
-      subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
-    });
+    this.capaFondoSatelite = L.tileLayer(
+      'https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      {
+        maxZoom: 22,
+        maxNativeZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      }
+    );
 
-    this.capaFondoTopografico = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      maxZoom: 22,
-      maxNativeZoom: 17
-    });
+    this.capaFondoTopografico = L.tileLayer(
+      'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      {
+        maxZoom: 22,
+        maxNativeZoom: 17,
+      }
+    );
 
     this.capaFondoSatelite.addTo(this.map);
     this.map.addLayer(this.lotesGroup);
@@ -425,12 +537,20 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
 
     // Geoman setup
     this.map.pm.setLang('es');
-    this.map.pm.addControls({ drawMarker: false, drawPolyline: false, drawCircleMarker: false, editMode: true, dragMode: false, cutPolygon: false, removalMode: true });
+    this.map.pm.addControls({
+      drawMarker: false,
+      drawPolyline: false,
+      drawCircleMarker: false,
+      editMode: true,
+      dragMode: false,
+      cutPolygon: false,
+      removalMode: true,
+    });
     this.map.pm.removeControls();
 
     this.map.on('pm:create', (e: any) => {
       // Mantenemos la capa nativa (Circle, Rectangle o Polygon) para que Geoman solo muestre los controles pertinentes
-      const layer = e.layer as (L.Polygon | L.Circle);
+      const layer = e.layer as L.Polygon | L.Circle;
       this.habilitarEdicionCapa(layer);
     });
   }
@@ -440,7 +560,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     (layer as any).pm.enable({
       allowSelfIntersection: false,
       snappable: true,
-      snapDistance: 15
+      snapDistance: 15,
     });
 
     const recalcularHectareas = () => {
@@ -451,7 +571,9 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       } else {
         const latlngs: any = (this.currentDrawLayer as L.Polygon).getLatLngs();
         const ring = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
-        this.nuevoLoteHectareas = parseFloat(this.calculateAreaInHectares(ring).toFixed(2));
+        this.nuevoLoteHectareas = parseFloat(
+          this.calculateAreaInHectares(ring).toFixed(2)
+        );
       }
       this.cdr.detectChanges();
     };
@@ -467,18 +589,30 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     this.cdr.detectChanges();
   }
 
-  private createCirclePolygon(center: L.LatLng, radiusInMeters: number, points: number = 64): L.LatLng[] {
+  private createCirclePolygon(
+    center: L.LatLng,
+    radiusInMeters: number,
+    points: number = 64
+  ): L.LatLng[] {
     const coords: L.LatLng[] = [];
     const earthRadius = 6378137;
-    const lat = center.lat * Math.PI / 180;
-    const lng = center.lng * Math.PI / 180;
+    const lat = (center.lat * Math.PI) / 180;
+    const lng = (center.lng * Math.PI) / 180;
     const d = radiusInMeters / earthRadius;
 
     for (let i = 0; i < points; i++) {
       const angle = (Math.PI * 2 * i) / points;
-      const ptLat = Math.asin(Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(angle));
-      const ptLng = lng + Math.atan2(Math.sin(angle) * Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(ptLat));
-      coords.push(L.latLng(ptLat * 180 / Math.PI, ptLng * 180 / Math.PI));
+      const ptLat = Math.asin(
+        Math.sin(lat) * Math.cos(d) +
+          Math.cos(lat) * Math.sin(d) * Math.cos(angle)
+      );
+      const ptLng =
+        lng +
+        Math.atan2(
+          Math.sin(angle) * Math.sin(d) * Math.cos(lat),
+          Math.cos(d) - Math.sin(lat) * Math.sin(ptLat)
+        );
+      coords.push(L.latLng((ptLat * 180) / Math.PI, (ptLng * 180) / Math.PI));
     }
     return coords;
   }
@@ -492,12 +626,15 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     }
 
     if (this.fincaActiva.polygon && this.fincaActiva.polygon.length > 0) {
-      this.fincaPolygonLayer = L.polygon(this.fincaActiva.polygon as L.LatLngExpression[], {
-        color: '#ffffff',
-        weight: 3,
-        fill: false,
-        fillOpacity: 0
-      });
+      this.fincaPolygonLayer = L.polygon(
+        this.fincaActiva.polygon as L.LatLngExpression[],
+        {
+          color: '#ffffff',
+          weight: 3,
+          fill: false,
+          fillOpacity: 0,
+        }
+      );
       if (this.verLimitesFincas) {
         this.fincaPolygonLayer.addTo(this.map!);
       }
@@ -507,7 +644,12 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   private centrarMapa() {
     if (!this.isMapReady()) return;
     const container = this.map!.getContainer();
-    if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
+    if (
+      !container ||
+      container.clientWidth === 0 ||
+      container.clientHeight === 0
+    )
+      return;
 
     if (this.lotesGroup.getLayers().length > 0) {
       const bounds = this.lotesGroup.getBounds();
@@ -525,7 +667,11 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       }
     }
 
-    if (this.fincaActiva && this.fincaActiva.lat !== undefined && this.fincaActiva.lon !== undefined) {
+    if (
+      this.fincaActiva &&
+      this.fincaActiva.lat !== undefined &&
+      this.fincaActiva.lon !== undefined
+    ) {
       this.map!.setView([this.fincaActiva.lat, this.fincaActiva.lon], 14);
     }
   }
@@ -535,20 +681,22 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     this.lotesGroup.clearLayers();
 
     // Ordenar de mayor a menor área para z-index correcto
-    const lotesOrdenados = [...this.lotes].sort((a, b) => (b.area || 0) - (a.area || 0));
+    const lotesOrdenados = [...this.lotes].sort(
+      (a, b) => (b.area || 0) - (a.area || 0)
+    );
 
     // Si hay un índice activo, quitamos el sombreado interior de los lotes
     const fillOpacity = this.indiceActivo ? 0 : 0.4;
 
-    lotesOrdenados.forEach(lote => {
+    lotesOrdenados.forEach((lote) => {
       if (lote.polygon && lote.polygon.length > 0) {
         const colors = this.getColorByType(lote.type || 'PASTURE');
-        
+
         const layer = L.polygon(lote.polygon as L.LatLngExpression[], {
           color: colors.border,
           weight: 3,
           fillColor: colors.fill,
-          fillOpacity: fillOpacity
+          fillOpacity: fillOpacity,
         });
 
         layer.on('click', () => {
@@ -565,38 +713,58 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
 
   getColorByType(type?: string) {
     switch (type) {
-      case 'WATER_ZONE': return { border: '#1e88e5', fill: '#42a5f5' };
-      case 'HANDLING_PEN': return { border: '#6d4c41', fill: '#8d6e63' };
-      case 'FEEDING_ZONE': return { border: '#ffb300', fill: '#ffca28' };
-      case 'AGRICULTURAL': return { border: '#43a047', fill: '#66bb6a' };
-      case 'RESERVE': return { border: '#2e7d32', fill: '#388e3c' };
+      case 'WATER_ZONE':
+        return { border: '#1e88e5', fill: '#42a5f5' };
+      case 'HANDLING_PEN':
+        return { border: '#6d4c41', fill: '#8d6e63' };
+      case 'FEEDING_ZONE':
+        return { border: '#ffb300', fill: '#ffca28' };
+      case 'AGRICULTURAL':
+        return { border: '#43a047', fill: '#66bb6a' };
+      case 'RESERVE':
+        return { border: '#2e7d32', fill: '#388e3c' };
       case 'PASTURE':
-      default: return { border: '#fbd350', fill: '#0d8a5c' };
+      default:
+        return { border: '#fbd350', fill: '#0d8a5c' };
     }
   }
 
   getTipoLoteLabel(type?: string): string {
     switch (type) {
-      case 'PASTURE': return 'Pastura / Ganado';
-      case 'AGRICULTURAL': return 'Agrícola / Cultivo';
-      case 'WATER_ZONE': return 'Zona de Agua';
-      case 'HANDLING_PEN': return 'Corral de Manejo';
-      case 'FEEDING_ZONE': return 'Zona de Alimentación';
-      case 'RESERVE': return 'Reserva / Bosque Nativo';
-      default: return type || 'Sin definir';
+      case 'PASTURE':
+        return 'Pastura / Ganado';
+      case 'AGRICULTURAL':
+        return 'Agrícola / Cultivo';
+      case 'WATER_ZONE':
+        return 'Zona de Agua';
+      case 'HANDLING_PEN':
+        return 'Corral de Manejo';
+      case 'FEEDING_ZONE':
+        return 'Zona de Alimentación';
+      case 'RESERVE':
+        return 'Reserva / Bosque Nativo';
+      default:
+        return type || 'Sin definir';
     }
   }
 
   getTipoSueloLabel(soil?: string): string {
     switch (soil) {
-      case 'CLAYEY': return 'Arcilloso';
-      case 'SANDY': return 'Arenoso';
-      case 'SILTY': return 'Limoso';
-      case 'LOAMY': return 'Franco';
-      case 'SANDY_LOAM': return 'Franco-Arenoso';
-      case 'CLAY_LOAM': return 'Franco-Arcilloso';
+      case 'CLAYEY':
+        return 'Arcilloso';
+      case 'SANDY':
+        return 'Arenoso';
+      case 'SILTY':
+        return 'Limoso';
+      case 'LOAMY':
+        return 'Franco';
+      case 'SANDY_LOAM':
+        return 'Franco-Arenoso';
+      case 'CLAY_LOAM':
+        return 'Franco-Arcilloso';
       case 'UNKNOWN':
-      default: return 'Desconocido';
+      default:
+        return 'Desconocido';
     }
   }
 
@@ -607,9 +775,13 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     for (let i = 0; i < latlngs.length; i++) {
       const p1 = latlngs[i];
       const p2 = latlngs[(i + 1) % latlngs.length];
-      area += (p2.lng * Math.PI / 180 - p1.lng * Math.PI / 180) * (2 + Math.sin(p1.lat * Math.PI / 180) + Math.sin(p2.lat * Math.PI / 180));
+      area +=
+        ((p2.lng * Math.PI) / 180 - (p1.lng * Math.PI) / 180) *
+        (2 +
+          Math.sin((p1.lat * Math.PI) / 180) +
+          Math.sin((p2.lat * Math.PI) / 180));
     }
-    return Math.abs(area * radius * radius / 2.0) / 10000.0;
+    return Math.abs((area * radius * radius) / 2.0) / 10000.0;
   }
 
   // --- BOTONES FAB ---
@@ -639,7 +811,9 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
   }
 
   seleccionarTodasCategorias() {
-    this.categoriasSenasa.forEach(cat => this.categoriasSeleccionadas.add(cat));
+    this.categoriasSenasa.forEach((cat) =>
+      this.categoriasSeleccionadas.add(cat)
+    );
     this.cdr.detectChanges();
   }
 
@@ -685,8 +859,8 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
         color: '#fbd350',
         weight: 3,
         fillColor: '#0d8a5c',
-        fillOpacity: 0.5
-      }
+        fillOpacity: 0.5,
+      },
     });
     this.cdr.detectChanges();
   }
@@ -696,7 +870,11 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     const mapAny = this.map as any;
 
     try {
-      if (mapAny.pm.Draw && mapAny.pm.Draw.Polygon && typeof mapAny.pm.Draw.Polygon._removeLastVertex === 'function') {
+      if (
+        mapAny.pm.Draw &&
+        mapAny.pm.Draw.Polygon &&
+        typeof mapAny.pm.Draw.Polygon._removeLastVertex === 'function'
+      ) {
         mapAny.pm.Draw.Polygon._removeLastVertex();
       }
     } catch (e) {
@@ -716,7 +894,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       color: '#fbd350',
       weight: 3,
       fillColor: '#0d8a5c',
-      fillOpacity: 0.5
+      fillOpacity: 0.5,
     });
     newPoly.addTo(this.map);
 
@@ -753,7 +931,7 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       (this.currentDrawLayer as any)?.pm?.enable({
         allowSelfIntersection: false,
         snappable: true,
-        snapDistance: 15
+        snapDistance: 15,
       });
     }
   }
@@ -764,7 +942,8 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       this.errorGuardandoLote = 'El nombre del lote es obligatorio.';
       return;
     }
-    if (!this.fincaActiva || !this.currentDrawLayer || this.guardandoLote) return;
+    if (!this.fincaActiva || !this.currentDrawLayer || this.guardandoLote)
+      return;
 
     this.guardandoLote = true;
     this.errorGuardandoLote = null;
@@ -776,12 +955,18 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       const center = this.currentDrawLayer.getLatLng();
       const radius = this.currentDrawLayer.getRadius();
       const circlePoints = this.createCirclePolygon(center, radius);
-      latlngs = circlePoints.map(c => [c.lng, c.lat]);
+      latlngs = circlePoints.map((c) => [c.lng, c.lat]);
     } else {
-      latlngs = ((this.currentDrawLayer as L.Polygon).getLatLngs()[0] as L.LatLng[]).map(c => [c.lng, c.lat]);
+      latlngs = (
+        (this.currentDrawLayer as L.Polygon).getLatLngs()[0] as L.LatLng[]
+      ).map((c) => [c.lng, c.lat]);
     }
 
-    if (latlngs.length > 0 && (latlngs[0][0] !== latlngs[latlngs.length-1][0] || latlngs[0][1] !== latlngs[latlngs.length-1][1])) {
+    if (
+      latlngs.length > 0 &&
+      (latlngs[0][0] !== latlngs[latlngs.length - 1][0] ||
+        latlngs[0][1] !== latlngs[latlngs.length - 1][1])
+    ) {
       latlngs.push([...latlngs[0]]);
     }
 
@@ -789,16 +974,18 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
       name: nombre.trim(),
       hectares: this.nuevoLoteHectareas || 1.0,
       type: tipo,
-      soilType: tipo === 'AGRICULTURAL' || tipo === 'PASTURE' ? suelo : 'UNKNOWN',
+      soilType:
+        tipo === 'AGRICULTURAL' || tipo === 'PASTURE' ? suelo : 'UNKNOWN',
       state: 'ACTIVE',
       description: descripcion,
       polygonLimit: {
         type: 'Polygon',
-        coordinates: [latlngs]
-      }
+        coordinates: [latlngs],
+      },
     };
 
-    this.lotService.createLot(this.fincaActiva.id, nuevoLoteDto)
+    this.lotService
+      .createLot(this.fincaActiva.id, nuevoLoteDto)
       .pipe(
         finalize(() => {
           this.guardandoLote = false;
@@ -814,12 +1001,12 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
           this.centrarMapa();
           this.isGuardarLoteOpen = false;
           this.cancelarDibujo();
-          
+
           this.loteForm.reset({
             nombre: '',
             tipo: 'PASTURE',
             suelo: 'UNKNOWN',
-            descripcion: ''
+            descripcion: '',
           });
           this.cdr.detectChanges();
         },
@@ -831,10 +1018,11 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
           } else if (err.error && err.error.message) {
             this.errorGuardandoLote = err.error.message;
           } else {
-            this.errorGuardandoLote = 'Error al guardar el lote. Verifica que esté dentro de los límites de la finca y no se cruce sobre sí mismo.';
+            this.errorGuardandoLote =
+              'Error al guardar el lote. Verifica que esté dentro de los límites de la finca y no se cruce sobre sí mismo.';
           }
           this.cdr.detectChanges();
-        }
+        },
       });
   }
 
@@ -902,9 +1090,11 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
     this.apagarIndiceActivo();
     this.indiceActivo = indice;
     this.actualizarEstiloLotes();
-    
-    const mapasDelIndice = this.mapasDisponibles.filter(m => m.indexType === indice);
-    mapasDelIndice.forEach(mapa => {
+
+    const mapasDelIndice = this.mapasDisponibles.filter(
+      (m) => m.indexType === indice
+    );
+    mapasDelIndice.forEach((mapa) => {
       if (mapa.idMap) {
         let layer = this.mapaLayers.get(mapa.idMap);
         if (!layer) {
@@ -915,15 +1105,15 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
             ? environment.minioBaseUrl
             : `${environment.minioBaseUrl}/`;
           const tileUrl = `${baseMinio}${cleanTileBase}{z}/{x}/{y}.png`;
-          
-          layer = L.tileLayer(tileUrl, { 
+
+          layer = L.tileLayer(tileUrl, {
             minZoom: 10,
-            maxZoom: 22, 
+            maxZoom: 22,
             minNativeZoom: 14,
-            maxNativeZoom: 20, 
-            tms: true, 
-            opacity: 0.9, 
-            zIndex: 10 
+            maxNativeZoom: 20,
+            tms: true,
+            opacity: 0.9,
+            zIndex: 10,
           });
           this.mapaLayers.set(mapa.idMap, layer);
         }
@@ -936,8 +1126,10 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
 
   apagarIndiceActivo() {
     if (!this.map || !this.indiceActivo) return;
-    const mapasDelIndice = this.mapasDisponibles.filter(m => m.indexType === this.indiceActivo);
-    mapasDelIndice.forEach(mapa => {
+    const mapasDelIndice = this.mapasDisponibles.filter(
+      (m) => m.indexType === this.indiceActivo
+    );
+    mapasDelIndice.forEach((mapa) => {
       if (mapa.idMap) {
         const layer = this.mapaLayers.get(mapa.idMap);
         if (layer) this.map!.removeLayer(layer);
@@ -950,8 +1142,10 @@ export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy 
 
   private reordenarMapasEspectrales() {
     if (this.indiceActivo && this.map) {
-      const mapasDelIndice = this.mapasDisponibles.filter(m => m.indexType === this.indiceActivo);
-      mapasDelIndice.forEach(mapa => {
+      const mapasDelIndice = this.mapasDisponibles.filter(
+        (m) => m.indexType === this.indiceActivo
+      );
+      mapasDelIndice.forEach((mapa) => {
         if (mapa.idMap) {
           const mLayer = this.mapaLayers.get(mapa.idMap);
           if (mLayer) mLayer.bringToFront();

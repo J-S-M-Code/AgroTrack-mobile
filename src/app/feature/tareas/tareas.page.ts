@@ -34,8 +34,12 @@ import {
   IonModal,
   IonList,
   IonItem,
+  IonItemSliding,
+  IonItemOptions,
+  IonItemOption,
   IonSelect,
   IonSelectOption,
+  ToastController,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -60,6 +64,8 @@ import {
   timeOutline,
   navigateOutline,
   warningOutline,
+  playOutline,
+  eyeOutline,
 } from 'ionicons/icons';
 
 import { TaskService } from '../../core/services/task.service';
@@ -107,6 +113,9 @@ import {
     IonModal,
     IonList,
     IonItem,
+    IonItemSliding,
+    IonItemOptions,
+    IonItemOption,
     IonSelect,
     IonSelectOption,
   ],
@@ -118,6 +127,7 @@ export class TareasPage implements OnInit, OnDestroy, ViewWillEnter {
   private lotService = inject(LotService);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
 
   private destroy$ = new Subject<void>();
@@ -166,6 +176,8 @@ export class TareasPage implements OnInit, OnDestroy, ViewWillEnter {
       timeOutline,
       navigateOutline,
       warningOutline,
+      playOutline,
+      eyeOutline,
     });
   }
 
@@ -389,6 +401,43 @@ export class TareasPage implements OnInit, OnDestroy, ViewWillEnter {
 
   verDetalle(tarea: Tarea) {
     this.router.navigate(['/tareas', tarea.id]);
+  }
+
+  verDetalleDesdeSwipe(tarea: Tarea, slidingItem: IonItemSliding) {
+    void slidingItem.close();
+    this.verDetalle(tarea);
+  }
+
+  iniciarTareaRapida(tarea: Tarea, slidingItem: IonItemSliding) {
+    void slidingItem.close();
+    if (tarea.rawStatus !== 'CREATED') return;
+
+    this.taskService
+      .updateTaskStatus(tarea.id, 'IN_PROGESS', {}, this.farmId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: async () => {
+          tarea.rawStatus = 'IN_PROGESS';
+          tarea.estado = 'En Progreso';
+          this.aplicarFiltros();
+          const toast = await this.toastCtrl.create({
+            message: `Tarea "${tarea.titulo}" marcada En Progreso.`,
+            duration: 2200,
+            color: 'success',
+            position: 'bottom',
+          });
+          await toast.present();
+        },
+        error: async () => {
+          const toast = await this.toastCtrl.create({
+            message: 'No se pudo iniciar la tarea. Intenta nuevamente.',
+            duration: 2400,
+            color: 'danger',
+            position: 'bottom',
+          });
+          await toast.present();
+        },
+      });
   }
 
   irANuevaTarea() {
