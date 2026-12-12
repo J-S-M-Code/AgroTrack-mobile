@@ -259,6 +259,10 @@ export class NovedadDetallePage implements OnInit, OnDestroy, ViewDidEnter, View
   navegarARelacion(rel: RelacionNovedad) {
     if (rel.tipo === 'Cultivo' && rel.id) {
       this.router.navigate(['/cultivos', rel.id]);
+    } else if (rel.tipo === 'Animal' && rel.id) {
+      if (['OWNER', 'FOREMAN', 'VETERINARIAN'].includes(this.userRole)) {
+        this.router.navigate(['/animales', rel.id]);
+      }
     } else if (rel.tipo === 'Lote') {
       this.router.navigate(['/mapa'], {
         queryParams: rel.id ? { lotId: rel.id } : undefined,

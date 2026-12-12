@@ -1,5 +1,11 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+
 import { Router } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, filter, takeUntil } from 'rxjs/operators';
@@ -54,6 +60,7 @@ import { CropService } from '../../core/services/crop.service';
 import { AnimalService } from '../../core/services/animal.service';
 import { ContextService } from '../../core/services/context.service';
 import { SyncService } from '../../core/services/sync.service';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 import { Finca } from '../../core/models/finca.model';
 import { Cultivo } from '../../core/models/cultivo.model';
 import { Animal } from '../../core/models/animal.model';
@@ -76,7 +83,6 @@ type LotSegment = 'Todos' | 'Activos' | 'Sin Finca';
   styleUrls: ['./lotes.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
     IonHeader,
     IonToolbar,
     IonButtons,
@@ -103,9 +109,12 @@ type LotSegment = 'Todos' | 'Activos' | 'Sin Finca';
     IonSelect,
     IonSelectOption,
     IonChip,
+    AreaUnitPipe,
   ],
 })
-export class LotesPage implements OnInit, ViewWillEnter, ViewWillLeave, OnDestroy {
+export class LotesPage
+  implements OnInit, ViewWillEnter, ViewWillLeave, OnDestroy
+{
   private lotService = inject(LotService);
   private cropService = inject(CropService);
   private animalService = inject(AnimalService);
@@ -367,7 +376,9 @@ export class LotesPage implements OnInit, ViewWillEnter, ViewWillLeave, OnDestro
     }
 
     if (this.selectedState) {
-      result = result.filter((l) => (l.state || 'ACTIVE') === this.selectedState);
+      result = result.filter(
+        (l) => (l.state || 'ACTIVE') === this.selectedState
+      );
     }
 
     this.filteredLotes = result;
@@ -432,7 +443,11 @@ export class LotesPage implements OnInit, ViewWillEnter, ViewWillLeave, OnDestro
     );
   }
 
-  getAsignacionResumen(lote: Lot): { icon: string; text: string; empty: boolean } {
+  getAsignacionResumen(lote: Lot): {
+    icon: string;
+    text: string;
+    empty: boolean;
+  } {
     if (lote.type === 'AGRICULTURAL') {
       const cultivo = this.cultivosFinca.find((c) => c.loteId === lote.id);
       return cultivo
@@ -445,13 +460,18 @@ export class LotesPage implements OnInit, ViewWillEnter, ViewWillLeave, OnDestro
     }
 
     if (lote.type === 'RESERVE') {
-      return { icon: 'grid-outline', text: 'Área de reserva / monte', empty: false };
+      return {
+        icon: 'grid-outline',
+        text: 'Área de reserva / monte',
+        empty: false,
+      };
     }
 
     const count = this.animalesFinca.filter((a) => a.loteId === lote.id).length;
     return {
       icon: 'paw-outline',
-      text: count > 0 ? `Animales: ${count} asignados` : 'Sin animales asignados',
+      text:
+        count > 0 ? `Animales: ${count} asignados` : 'Sin animales asignados',
       empty: count === 0,
     };
   }

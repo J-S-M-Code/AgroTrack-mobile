@@ -35,7 +35,7 @@
 .photo-item { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; background: #f1f5f9; cursor: pointer; img { width: 100%; height: 100%; object-fit: cover; } }
 .zoom-badge { position: absolute; bottom: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
 .coords-banner { display: flex; align-items: center; gap: 6px; padding: 6px 8px; margin-bottom: 8px; border-radius: 6px; background: #f0fdf4; color: #166534; font-size: 0.76rem; border: 1px solid #bbf7d0; }
-.map-box { height: 210px; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
+.map-box { height: clamp(340px, 46vh, 460px); border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
 .leaflet-box { width: 100%; height: 100%; }
 .empty-block { padding: 14px; text-align: center; background: #f8fafc; border-radius: 8px; color: #64748b; font-size: 0.8rem; ion-icon { font-size: 1.4rem; color: #94a3b8; } }
 .muted-empty { margin: 0; font-size: 0.82rem; color: #64748b; }

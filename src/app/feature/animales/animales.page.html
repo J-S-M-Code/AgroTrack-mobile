@@ -1,0 +1,319 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+
+    <ion-title>Gestión de Animales</ion-title>
+
+    @if (fincaActiva) {
+      <ion-buttons slot="end">
+        <ion-button class="filter-header-btn" (click)="abrirModalFiltros()" aria-label="Filtros avanzados">
+          <ion-icon slot="icon-only" name="options-outline"></ion-icon>
+          @if (cantidadFiltrosActivos > 0) {
+            <ion-badge color="warning" class="filter-badge">
+              {{ cantidadFiltrosActivos }}
+            </ion-badge>
+          }
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+
+  @if (fincaActiva) {
+    <ion-toolbar class="controls-toolbar">
+      <div class="controls-wrapper">
+        <ion-searchbar
+          class="animals-searchbar"
+          placeholder="Buscar caravana, RFID, CUIG o lote..."
+          [value]="searchTerm"
+          [debounce]="150"
+          (ionInput)="onSearchInput($event)"
+          (ionClear)="onSearchClear()">
+        </ion-searchbar>
+
+        <ion-segment [value]="segmentoActual" (ionChange)="onSegmentChange($event)" class="animals-segment">
+          <ion-segment-button value="Todos">
+            <ion-label>Todos ({{ animalesCombinados.length }})</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="Activos">
+            <ion-label>Activos ({{ animalesActivosEnFinca.length }})</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="Sin Lote">
+            <ion-label>Sin Lote ({{ animalesSinLote.length }})</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </div>
+    </ion-toolbar>
+  }
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)" [disabled]="!fincaActiva">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-body">
+    @if (!fincaActiva && !isLoading) {
+      <div class="state-box">
+        <div class="state-icon-circle">
+          <ion-icon name="paw-outline"></ion-icon>
+        </div>
+        <h3>Selecciona una finca primero</h3>
+        <p>Debes ingresar a una finca desde Mis Fincas para consultar su stock ganadero y trazabilidad.</p>
+        <ion-button color="primary" (click)="irAMisFincas()">Ir a Mis Fincas</ion-button>
+      </div>
+    } @else if (fincaActiva) {
+      <div class="farm-context-banner">
+        <div class="farm-context-info">
+          <ion-icon name="paw-outline" color="primary"></ion-icon>
+          <span>Stock y trazabilidad · <strong>{{ fincaActiva.name }}</strong></span>
+        </div>
+        @if (!isLoading) {
+          <span class="results-count">
+            {{ filteredAnimales.length }} {{ filteredAnimales.length === 1 ? 'ejemplar' : 'ejemplares' }}
+          </span>
+        }
+      </div>
+
+      @if (cantidadFiltrosActivos > 0) {
+        <div class="active-filters-row">
+          @if (selectedEspecie) {
+            <ion-chip color="primary" outline="true" (click)="quitarFiltroEspecie()">
+              <ion-label>Especie: {{ selectedEspecie }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          @if (selectedCategoria) {
+            <ion-chip color="primary" outline="true" (click)="quitarFiltroCategoria()">
+              <ion-label>Categoría: {{ selectedCategoria }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          @if (selectedLote) {
+            <ion-chip color="primary" outline="true" (click)="quitarFiltroLote()">
+              <ion-label>Lote: {{ selectedLote }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          @if (selectedEstado) {
+            <ion-chip color="primary" outline="true" (click)="quitarFiltroEstado()">
+              <ion-label>Estado: {{ selectedEstado === 'ACTIVE' ? 'Activos' : 'Baja' }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          <button type="button" class="clear-inline-btn" (click)="limpiarFiltros()">Limpiar</button>
+        </div>
+      }
+
+      @if (isLoading) {
+        <div class="state-box">
+          <ion-spinner name="crescent" color="primary"></ion-spinner>
+          <p>Cargando padrón ganadero...</p>
+        </div>
+      } @else if (errorMessage) {
+        <div class="state-box">
+          <div class="state-icon-circle danger">
+            <ion-icon name="warning-outline"></ion-icon>
+          </div>
+          <h3>Error de conexión</h3>
+          <p>{{ errorMessage }}</p>
+          <ion-button fill="outline" color="primary" (click)="cargarDatos()">
+            <ion-icon slot="start" name="refresh-outline"></ion-icon>
+            Reintentar
+          </ion-button>
+        </div>
+      } @else if (filteredAnimales.length === 0) {
+        <div class="state-box">
+          <div class="state-icon-circle">
+            <ion-icon name="paw-outline"></ion-icon>
+          </div>
+          <h3>No se encontraron animales</h3>
+          <p>No hay ejemplares que coincidan con la búsqueda o filtros seleccionados.</p>
+          @if (cantidadFiltrosActivos > 0 || searchTerm) {
+            <ion-button fill="outline" color="primary" (click)="limpiarFiltros(); onSearchClear()">
+              Limpiar filtros
+            </ion-button>
+          } @else if (canManageAnimals) {
+            <ion-button color="primary" (click)="irANuevoAnimal()">
+              <ion-icon slot="start" name="add-outline"></ion-icon>
+              Registrar Animal
+            </ion-button>
+          }
+        </div>
+      } @else {
+        <div class="animals-list">
+          @for (animal of filteredAnimales; track animal.id) {
+            <ion-card class="agro-card" button="true" (click)="verDetalle(animal)">
+              <ion-card-content class="animal-card-content">
+                <div class="card-top-row">
+                  <div class="animal-title-group">
+                    <h3 class="animal-title">{{ animal.caravanaVisual || animal.caravanaSenasa || 'Sin Caravana' }}</h3>
+                    @if (animal.caravanaInterna) {
+                      <span class="internal-pill">{{ animal.caravanaInterna }}</span>
+                    }
+                    @if (animal.isPendingSync) {
+                      <span class="pending-badge">
+                        <ion-icon name="cloud-upload-outline"></ion-icon>
+                        Pendiente sync
+                      </span>
+                    }
+                  </div>
+                  <div class="animal-title-group">
+                    <span class="state-pill" [ngClass]="animal.active === false ? 'state-inactive' : 'state-active'">
+                      {{ animal.active === false ? 'Baja' : 'Activo' }}
+                    </span>
+                    <ion-icon class="card-chevron" name="chevron-forward-outline"></ion-icon>
+                  </div>
+                </div>
+
+                <div class="meta-row">
+                  <span class="rfid-text">
+                    <ion-icon name="hardware-chip-outline"></ion-icon>
+                    {{ animal.caravanaSenasa || animal.rfid || 'Sin RFID' }}
+                  </span>
+                  <span class="type-pill">{{ animal.especie }} · {{ animal.categoria }}</span>
+                </div>
+
+                <div class="metrics-row">
+                  <span class="metric-text">
+                    <ion-icon name="scale-outline" color="primary"></ion-icon>
+                    {{ animal.pesoActual }} kg · {{ animal.sexo }}
+                  </span>
+                  <span class="race-text">{{ animal.raza || 'Raza s/d' }}</span>
+                </div>
+
+                <div class="card-bottom-row">
+                  <span class="lot-pill" [class.unassigned]="!animal.loteId || animal.loteAsignado === 'Sin Lote'">
+                    <ion-icon name="location-outline"></ion-icon>
+                    {{ animal.loteAsignado || 'Sin Lote' }}
+                  </span>
+
+                  <div class="animal-title-group">
+                    @if (animal.collarId || animal.collarRfid) {
+                      <span class="collar-pill" title="Collar IoT vinculado">
+                        <ion-icon name="radio-outline"></ion-icon>
+                        IoT
+                      </span>
+                    }
+                    @if (getAlertasCount(animal.id) > 0) {
+                      <span class="alert-pill danger">
+                        <ion-icon name="warning-outline"></ion-icon>
+                        {{ getAlertasCount(animal.id) }} {{ getAlertasCount(animal.id) === 1 ? 'Alerta' : 'Alertas' }}
+                      </span>
+                    } @else if (getNotasCount(animal.id) > 0) {
+                      <span class="alert-pill info">
+                        <ion-icon name="document-text-outline"></ion-icon>
+                        {{ getNotasCount(animal.id) }} {{ getNotasCount(animal.id) === 1 ? 'Nota' : 'Notas' }}
+                      </span>
+                    } @else {
+                      <span class="alert-pill ok">
+                        <ion-icon name="checkmark-circle-outline"></ion-icon>
+                        Al día
+                      </span>
+                    }
+                  </div>
+                </div>
+              </ion-card-content>
+            </ion-card>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  @if (fincaActiva && canManageAnimals) {
+    <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab-button color="primary" (click)="irANuevoAnimal()" aria-label="Registrar nuevo animal">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-fab-button>
+    </ion-fab>
+  }
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isFilterModalOpen"
+    (didDismiss)="cerrarModalFiltros()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="agro-act-sheet">
+        <div class="filter-sheet-head">
+          <strong>Filtrar Animales</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close-circle"></ion-icon>
+          </ion-button>
+        </div>
+
+        <ion-list class="filter-modal-list" lines="full">
+          <ion-item>
+            <ion-select
+              label="Especie"
+              labelPlacement="stacked"
+              interface="popover"
+              [value]="selectedEspecie"
+              (ionChange)="onEspecieChange($event)">
+              <ion-select-option value="">Todas las especies</ion-select-option>
+              @for (esp of especiesOpciones; track esp.value) {
+                <ion-select-option [value]="esp.label">{{ esp.label }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-select
+              label="Categoría"
+              labelPlacement="stacked"
+              interface="popover"
+              [value]="selectedCategoria"
+              (ionChange)="onCategoriaChange($event)">
+              <ion-select-option value="">Todas las categorías</ion-select-option>
+              @for (cat of categoriasOpciones; track cat.value) {
+                <ion-select-option [value]="cat.label">{{ cat.label }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-select
+              label="Lote / Potrero"
+              labelPlacement="stacked"
+              interface="popover"
+              [value]="selectedLote"
+              (ionChange)="onLoteFiltroChange($event)">
+              <ion-select-option value="">Todos los lotes</ion-select-option>
+              @for (loteName of lotesDisponiblesFiltro; track loteName) {
+                <ion-select-option [value]="loteName">{{ loteName }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-select
+              label="Estado del registro"
+              labelPlacement="stacked"
+              interface="popover"
+              [value]="selectedEstado"
+              (ionChange)="onEstadoChange($event)">
+              <ion-select-option value="">Todos</ion-select-option>
+              <ion-select-option value="ACTIVE">Activos</ion-select-option>
+              <ion-select-option value="INACTIVE">Dados de baja</ion-select-option>
+            </ion-select>
+          </ion-item>
+        </ion-list>
+
+        <div class="modal-actions-footer">
+          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">
+            Ver {{ filteredAnimales.length }} resultados
+          </ion-button>
+          @if (cantidadFiltrosActivos > 0) {
+            <ion-button expand="block" fill="outline" color="danger" shape="round" (click)="limpiarFiltros()">
+              Limpiar filtros
+            </ion-button>
+          }
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

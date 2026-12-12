@@ -60,6 +60,7 @@ import {
   PhenologicalState,
   PHENOLOGICAL_STATE_OPTIONS,
 } from '../../core/models/cultivo.model';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-cultivos',
@@ -69,6 +70,7 @@ import {
   imports: [
     CommonModule,
     FormsModule,
+    AreaUnitPipe,
     IonHeader,
     IonToolbar,
     IonButtons,

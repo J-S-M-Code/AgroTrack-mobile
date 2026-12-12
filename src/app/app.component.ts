@@ -120,6 +120,9 @@ export class AppComponent {
   abrirModalSync() {
     this.syncModalAbierto = true;
     this.cdr.detectChanges();
+    if (!this.networkService.isOnlineSnapshot) {
+      void this.networkService.checkStatus();
+    }
   }
 
   cerrarModalSync() {
@@ -128,8 +131,11 @@ export class AppComponent {
     void this.syncModal?.dismiss();
   }
 
-  sincronizarAhora() {
-    void this.syncService.processQueue(true);
+  async sincronizarAhora() {
+    const online = await this.networkService.checkStatus();
+    if (online) {
+      await this.syncService.processQueue(true);
+    }
   }
 
   reintentarOperacion(id: string) {

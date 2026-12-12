@@ -21,7 +21,7 @@
 .kv-row { font-size: .86rem; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0; color: #64748b; }
 .kv-row:last-child { border: 0; padding: 0; }
 .kv-row strong { color: #1e293b; text-align: right; }
-.map-box { position: relative; height: 290px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+.map-box { position: relative; height: clamp(360px, 50vh, 480px); border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
 .detail-map { width: 100%; height: 100%; z-index: 1; }
 .map-status-note { position: absolute; inset: auto 10px 10px; z-index: 500; background: rgba(255,255,255,.94); padding: 8px 10px; border-radius: 8px; font-size: .78rem; color: #475569; }
 .act-sheet { padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; }

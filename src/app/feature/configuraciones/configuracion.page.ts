@@ -1,7 +1,13 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   IonHeader,
@@ -60,13 +66,24 @@ import {
 import { UserService } from '../../core/services/user.service';
 import { ContextService } from '../../core/services/context.service';
 import { AuthService } from '../../core/auth/services/auth.service';
-import { PermissionService, PermissionStatusSummary } from '../../core/services/permission.service';
-import { PreferencesService, AppPreferences } from '../../core/services/preferences.service';
+import {
+  PermissionService,
+  PermissionStatusSummary,
+} from '../../core/services/permission.service';
+import {
+  PreferencesService,
+  AppPreferences,
+} from '../../core/services/preferences.service';
 import { FarmService } from '../../core/services/farm.service';
 import { CollarService } from '../../core/services/collar.service';
-import { User, UpdateProfileDto, UpdatePasswordDto } from '../../core/models/user.model';
+import {
+  User,
+  UpdateProfileDto,
+  UpdatePasswordDto,
+} from '../../core/models/user.model';
 import { Finca } from '../../core/models/finca.model';
 import { Collar, CollarEstadoLabel } from '../../core/models/collar.model';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-configuracion',
@@ -74,7 +91,6 @@ import { Collar, CollarEstadoLabel } from '../../core/models/collar.model';
   styleUrls: ['./configuracion.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterModule,
     IonHeader,
@@ -102,6 +118,7 @@ import { Collar, CollarEstadoLabel } from '../../core/models/collar.model';
     IonSelect,
     IonSelectOption,
     IonModal,
+    AreaUnitPipe,
   ],
 })
 export class ConfiguracionPage implements OnInit, OnDestroy {
@@ -115,6 +132,7 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
 
   pestanaActiva: 'perfil' | 'preferencias' | 'fincas' | 'collares' = 'perfil';
@@ -124,7 +142,12 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   cargandoUsuario = true;
   modoEdicionPerfil = false;
   guardandoPerfil = false;
-  datosPerfil: UpdateProfileDto = { name: '', lastName: '', phone: '', address: '' };
+  datosPerfil: UpdateProfileDto = {
+    name: '',
+    lastName: '',
+    phone: '',
+    address: '',
+  };
 
   // --- CONTRASEÑA ---
   mostrarSeccionPassword = false;
@@ -178,7 +201,13 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   modalCollarAbierto = false;
   esEdicionCollar = false;
   guardandoCollar = false;
-  collarForm: { id?: string; rfid: string; modelo: string; estado: CollarEstadoLabel; bateria: number } = {
+  collarForm: {
+    id?: string;
+    rfid: string;
+    modelo: string;
+    estado: CollarEstadoLabel;
+    bateria: number;
+  } = {
     rfid: '',
     modelo: '',
     estado: 'Disponible',
@@ -194,13 +223,19 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   private sub = new Subscription();
 
   get inicialesUsuario(): string {
-    const n = this.usuario?.name ? this.usuario.name.charAt(0).toUpperCase() : 'U';
-    const l = this.usuario?.lastName ? this.usuario.lastName.charAt(0).toUpperCase() : '';
+    const n = this.usuario?.name
+      ? this.usuario.name.charAt(0).toUpperCase()
+      : 'U';
+    const l = this.usuario?.lastName
+      ? this.usuario.lastName.charAt(0).toUpperCase()
+      : '';
     return `${n}${l}`;
   }
 
   get puedeGestionarCollares(): boolean {
-    const finca = this.fincas.find((f) => f.id === this.fincaIdCollares) || this.fincaActiva;
+    const finca =
+      this.fincas.find((f) => f.id === this.fincaIdCollares) ||
+      this.fincaActiva;
     const rol = finca?.myRole || '';
     return rol === 'OWNER' || rol === 'FOREMAN';
   }
@@ -233,6 +268,21 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.sub.add(
+      this.route.queryParamMap.subscribe((params) => {
+        const tab = params.get('tab');
+        if (
+          tab === 'perfil' ||
+          tab === 'preferencias' ||
+          tab === 'fincas' ||
+          tab === 'collares'
+        ) {
+          this.pestanaActiva = tab;
+          this.cdr.detectChanges();
+        }
+      })
+    );
+
     this.cargarDatosUsuario();
     this.cargarAuditoriaPermisos();
     this.cargarFincasYCollares();
@@ -358,7 +408,10 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
           this.guardandoPerfil = false;
           this.cdr.detectChanges();
           console.error('Error al actualizar perfil:', err);
-          this.mostrarToast('No se pudo guardar el perfil. Revisa tu conexión.', 'danger');
+          this.mostrarToast(
+            'No se pudo guardar el perfil. Revisa tu conexión.',
+            'danger'
+          );
         },
       })
     );
@@ -376,7 +429,10 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
       return;
     }
     if (this.passwordData.newPassword.length < 6) {
-      this.mostrarToast('La nueva contraseña debe tener al menos 6 caracteres.', 'warning');
+      this.mostrarToast(
+        'La nueva contraseña debe tener al menos 6 caracteres.',
+        'warning'
+      );
       return;
     }
     if (this.passwordData.newPassword !== this.passwordData.confirmPassword) {
@@ -396,10 +452,17 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
         .subscribe({
           next: () => {
             this.guardandoPassword = false;
-            this.passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
+            this.passwordData = {
+              currentPassword: '',
+              newPassword: '',
+              confirmPassword: '',
+            };
             this.mostrarSeccionPassword = false;
             this.cdr.detectChanges();
-            this.mostrarToast('Contraseña actualizada correctamente.', 'success');
+            this.mostrarToast(
+              'Contraseña actualizada correctamente.',
+              'success'
+            );
           },
           error: (err) => {
             this.guardandoPassword = false;
@@ -427,7 +490,9 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
     }
   }
 
-  async solicitarPermiso(tipo: 'CAMARA' | 'GALERIA' | 'UBICACION' | 'NOTIFICACIONES') {
+  async solicitarPermiso(
+    tipo: 'CAMARA' | 'GALERIA' | 'UBICACION' | 'NOTIFICACIONES'
+  ) {
     await this.permissionService.solicitarPermiso(tipo);
     await this.cargarAuditoriaPermisos();
   }
@@ -502,7 +567,10 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
 
     // Preservar el polígono existente de la finca en formato GeoJSON
     let polygonLimit = null;
-    if (Array.isArray(this.fincaEnEdicion.polygon) && this.fincaEnEdicion.polygon.length >= 3) {
+    if (
+      Array.isArray(this.fincaEnEdicion.polygon) &&
+      this.fincaEnEdicion.polygon.length >= 3
+    ) {
       const coords = this.fincaEnEdicion.polygon.map((p: any) => [p[1], p[0]]);
       const first = coords[0];
       const last = coords[coords.length - 1];
@@ -517,10 +585,12 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
       companyName: this.datosEdicionFinca.companyName || '',
       cuit: this.datosEdicionFinca.cuit || '',
       numberRENAPSA: this.datosEdicionFinca.numberRENAPSA || '',
-      productiveOrientation: this.datosEdicionFinca.productiveOrientation || 'MIXED',
+      productiveOrientation:
+        this.datosEdicionFinca.productiveOrientation || 'MIXED',
       address: this.datosEdicionFinca.location || '',
       polygonLimit,
-      surface: this.datosEdicionFinca.surface || this.fincaEnEdicion.surface || 1,
+      surface:
+        this.datosEdicionFinca.surface || this.fincaEnEdicion.surface || 1,
       imageUrl: this.fincaEnEdicion.imageUrl || '',
     };
 
@@ -544,7 +614,10 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
           this.guardandoFinca = false;
           this.cdr.detectChanges();
           console.error('Error al actualizar finca:', err);
-          this.mostrarToast('Error al guardar los cambios de la finca.', 'danger');
+          this.mostrarToast(
+            'Error al guardar los cambios de la finca.',
+            'danger'
+          );
         },
       })
     );
@@ -569,7 +642,8 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   confirmarEliminacionFinca() {
     if (
       !this.fincaAEliminar ||
-      this.confirmacionCuitFinca !== (this.fincaAEliminar.cuit || this.fincaAEliminar.name) ||
+      this.confirmacionCuitFinca !==
+        (this.fincaAEliminar.cuit || this.fincaAEliminar.name) ||
       !this.motivoEliminacionFinca.trim()
     ) {
       return;
@@ -580,24 +654,26 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
     this.cdr.detectChanges();
 
     this.sub.add(
-      this.farmService.deleteFarm(id, this.motivoEliminacionFinca.trim()).subscribe({
-        next: () => {
-          this.fincas = this.fincas.filter((f) => f.id !== id);
-          if (this.fincaActiva?.id === id) {
-            this.contextService.clearFarmContext();
-          }
-          this.eliminandoFinca = false;
-          this.cerrarModalEliminarFinca();
-          this.cdr.detectChanges();
-          this.mostrarToast('Establecimiento eliminado.', 'success');
-        },
-        error: (err) => {
-          this.eliminandoFinca = false;
-          this.cdr.detectChanges();
-          console.error('Error eliminando finca:', err);
-          this.mostrarToast('No se pudo eliminar la finca.', 'danger');
-        },
-      })
+      this.farmService
+        .deleteFarm(id, this.motivoEliminacionFinca.trim())
+        .subscribe({
+          next: () => {
+            this.fincas = this.fincas.filter((f) => f.id !== id);
+            if (this.fincaActiva?.id === id) {
+              this.contextService.clearFarmContext();
+            }
+            this.eliminandoFinca = false;
+            this.cerrarModalEliminarFinca();
+            this.cdr.detectChanges();
+            this.mostrarToast('Establecimiento eliminado.', 'success');
+          },
+          error: (err) => {
+            this.eliminandoFinca = false;
+            this.cdr.detectChanges();
+            console.error('Error eliminando finca:', err);
+            this.mostrarToast('No se pudo eliminar la finca.', 'danger');
+          },
+        })
     );
   }
 
@@ -686,8 +762,15 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
 
     const peticion$ =
       this.esEdicionCollar && this.collarForm.id
-        ? this.collarService.updateCollar(this.collarForm.id, this.fincaIdCollares, this.collarForm)
-        : this.collarService.createCollar(this.fincaIdCollares, this.collarForm);
+        ? this.collarService.updateCollar(
+            this.collarForm.id,
+            this.fincaIdCollares,
+            this.collarForm
+          )
+        : this.collarService.createCollar(
+            this.fincaIdCollares,
+            this.collarForm
+          );
 
     this.sub.add(
       peticion$.subscribe({
@@ -697,7 +780,9 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
           this.cargarCollares(this.fincaIdCollares);
           this.cdr.detectChanges();
           this.mostrarToast(
-            this.esEdicionCollar ? 'Collar actualizado.' : 'Collar registrado con éxito.',
+            this.esEdicionCollar
+              ? 'Collar actualizado.'
+              : 'Collar registrado con éxito.',
             'success'
           );
         },
@@ -705,7 +790,8 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
           this.guardandoCollar = false;
           this.cdr.detectChanges();
           console.error('Error guardando collar:', err);
-          const msg = err.error?.message || 'Error al guardar el dispositivo IoT.';
+          const msg =
+            err.error?.message || 'Error al guardar el dispositivo IoT.';
           this.mostrarToast(msg, 'danger');
         },
       })
@@ -744,7 +830,11 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
 
     this.sub.add(
       this.collarService
-        .deleteCollar(id, this.fincaIdCollares, this.motivoEliminacionCollar.trim())
+        .deleteCollar(
+          id,
+          this.fincaIdCollares,
+          this.motivoEliminacionCollar.trim()
+        )
         .subscribe({
           next: () => {
             this.collares = this.collares.filter((c) => c.id !== id);
@@ -767,7 +857,8 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   async confirmarLogout() {
     const alert = await this.alertCtrl.create({
       header: 'Cerrar Sesión',
-      message: '¿Estás seguro de que deseas salir de AgroTrack? Se limpiará el contexto activo.',
+      message:
+        '¿Estás seguro de que deseas salir de AgroTrack? Se limpiará el contexto activo.',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {

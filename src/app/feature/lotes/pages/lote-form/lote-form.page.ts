@@ -1,5 +1,11 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+import { Location } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
@@ -67,7 +73,6 @@ import {
   styleUrls: ['./lote-form.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     IonHeader,
     IonToolbar,
@@ -247,7 +252,9 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
     this.isLoading = true;
     const farm$ = this.fincaActiva?.polygon?.length
       ? of(this.fincaActiva)
-      : this.farmService.getFincaById(this.farmId).pipe(catchError(() => of(this.fincaActiva)));
+      : this.farmService
+          .getFincaById(this.farmId)
+          .pipe(catchError(() => of(this.fincaActiva)));
 
     forkJoin({
       farm: farm$,
@@ -378,7 +385,11 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
 
     this.dibujarReferenciaFincaYLotes();
 
-    if (this.esEdicion && this.originalPolygonCoords.length > 0 && !this.drawnPolygon) {
+    if (
+      this.esEdicion &&
+      this.originalPolygonCoords.length > 0 &&
+      !this.drawnPolygon
+    ) {
       const editPoly = L.polygon(this.originalPolygonCoords, {
         color: '#fbd350',
         weight: 3,
@@ -565,7 +576,9 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
         this.loteForm.controls.hectares.setValue(ha);
       } else {
         const latlngs: any = (this.drawnPolygon as L.Polygon).getLatLngs();
-        const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
+        const ring = (
+          Array.isArray(latlngs[0]) ? latlngs[0] : latlngs
+        ) as L.LatLng[];
         const ha = parseFloat(calculatePolygonHectares(ring).toFixed(2));
         this.loteForm.controls.hectares.setValue(ha);
       }
@@ -617,7 +630,9 @@ export class LoteFormPage implements OnInit, ViewDidEnter, OnDestroy {
       coords = circlePoints.map((p) => [p.lng, p.lat]);
     } else {
       const latlngs: any = (this.drawnPolygon as L.Polygon).getLatLngs();
-      const ring = (Array.isArray(latlngs[0]) ? latlngs[0] : latlngs) as L.LatLng[];
+      const ring = (
+        Array.isArray(latlngs[0]) ? latlngs[0] : latlngs
+      ) as L.LatLng[];
       if (!ring || ring.length < 3) {
         this.mensajeError =
           'El polígono del lote debe tener al menos 3 vértices.';

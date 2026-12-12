@@ -3,8 +3,10 @@ export type SyncEntityType =
   | 'ALERT'
   | 'CROP'
   | 'LOT'
+  | 'ANIMAL'
   | 'COMMENT'
-  | 'SPECTRAL_MAP';
+  | 'SPECTRAL_MAP'
+  | 'ANIMAL';
 
 export type SyncOperationType = 'CREATE' | 'UPDATE' | 'STATUS_CHANGE' | 'DELETE';
 
