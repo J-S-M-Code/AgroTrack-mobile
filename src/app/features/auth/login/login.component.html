@@ -1,7 +1,11 @@
 <ion-content class="ion-padding ion-text-center">
   <div class="login-container">
     <div class="logo-section">
-      <img src="assets/logo/agrotrack-logo.png" alt="AgroTrack Logo" class="logo" />
+      <img
+        src="assets/logo/agrotrack-logo.png"
+        alt="AgroTrack Logo"
+        class="logo"
+      />
       <div class="badge-wrapper">
         <ion-badge color="primary">BETA</ion-badge>
       </div>
@@ -9,17 +13,18 @@
     </div>
 
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
-      
-      <ion-item *ngIf="errorMessage" color="danger" class="error-msg" lines="none">
+      @if (errorMessage) {
+      <ion-item color="danger" class="error-msg" lines="none">
         <ion-icon name="warning-outline" slot="start"></ion-icon>
         <ion-label class="ion-text-wrap">{{ errorMessage }}</ion-label>
       </ion-item>
+      }
 
       <ion-list lines="full">
         <ion-item>
           <ion-icon name="mail-outline" slot="start" color="medium"></ion-icon>
-          <ion-input 
-            type="email" 
+          <ion-input
+            type="email"
             inputmode="email"
             autocomplete="email"
             autocapitalize="off"
@@ -31,8 +36,12 @@
         </ion-item>
 
         <ion-item>
-          <ion-icon name="lock-closed-outline" slot="start" color="medium"></ion-icon>
-          <ion-input 
+          <ion-icon
+            name="lock-closed-outline"
+            slot="start"
+            color="medium"
+          ></ion-icon>
+          <ion-input
             [type]="showPassword ? 'text' : 'password'"
             autocomplete="current-password"
             formControlName="password"
@@ -46,23 +55,39 @@
             type="button"
             class="password-toggle-btn"
             (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-label]="
+              showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+            "
           >
-            <ion-icon slot="icon-only" [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" color="medium"></ion-icon>
+            <ion-icon
+              slot="icon-only"
+              [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"
+              color="medium"
+            ></ion-icon>
           </ion-button>
         </ion-item>
       </ion-list>
 
       <div class="form-actions ion-margin-top">
-        <ion-button expand="block" type="submit" [disabled]="loginForm.invalid || isLoading">
-          <ion-spinner *ngIf="isLoading" name="crescent" slot="start"></ion-spinner>
-          <span *ngIf="!isLoading">Ingresar</span>
-          <ion-icon *ngIf="!isLoading" name="arrow-forward-outline" slot="end"></ion-icon>
+        <ion-button
+          expand="block"
+          type="submit"
+          [disabled]="loginForm.invalid || isLoading"
+        >
+          @if (isLoading) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+          } @if (!isLoading) {
+          <span>Ingresar</span>
+          } @if (!isLoading) {
+          <ion-icon name="arrow-forward-outline" slot="end"></ion-icon>
+          }
         </ion-button>
       </div>
 
       <div class="login-footer ion-margin-top">
-        <a routerLink="/forgot-password" class="forgot-password">¿Olvidaste tu contraseña?</a>
+        <a routerLink="/forgot-password" class="forgot-password"
+          >¿Olvidaste tu contraseña?</a
+        >
       </div>
     </form>
   </div>

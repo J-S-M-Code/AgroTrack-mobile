@@ -8,7 +8,11 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, forkJoin, from, of, throwError } from 'rxjs';
 import { catchError, finalize, map, switchMap, takeUntil } from 'rxjs/operators';
@@ -29,6 +33,7 @@ import {
   IonSelectOption,
   IonButton,
   IonIcon,
+  IonNote,
   IonSpinner,
   ToastController,
   ViewDidEnter,
@@ -72,6 +77,7 @@ import {
 import { Lot } from '../../../../core/models/lot.model';
 import { Cultivo } from '../../../../core/models/cultivo.model';
 import { Animal } from '../../../../core/models/animal.model';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 interface FotoAdjunta {
   blob: Blob;
@@ -87,7 +93,8 @@ interface FotoAdjunta {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
+    ReactiveFormsModule,
+    AreaUnitPipe,
     IonHeader,
     IonToolbar,
     IonButtons,
@@ -104,6 +111,7 @@ interface FotoAdjunta {
     IonSelectOption,
     IonButton,
     IonIcon,
+    IonNote,
     IonSpinner,
   ],
 })
@@ -112,6 +120,7 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private fb = inject(FormBuilder);
   private alertService = inject(AlertService);
   private networkService = inject(NetworkService);
   private syncService = inject(SyncService);
@@ -141,17 +150,39 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
   private preselectedCropId = '';
   private preselectedAnimalId = '';
 
-  // Campos del formulario
-  titulo = '';
-  recordType: RecordType = 'ALERT';
-  priority: AlertPriority = 'MEDIUM';
-  fechaHora = '';
-  descripcion = '';
+  // Formulario reactivo (ReactiveFormsModule)
+  novedadForm = this.fb.nonNullable.group({
+    titulo: ['', [Validators.required, Validators.minLength(3)]],
+    recordType: ['ALERT' as RecordType, Validators.required],
+    priority: ['MEDIUM' as AlertPriority, Validators.required],
+    fechaHora: ['', Validators.required],
+    descripcion: ['', [Validators.required, Validators.minLength(5)]],
+    tipoEntidadSeleccionada: [
+      'Lote' as 'Lote' | 'Cultivo' | 'Animal',
+      Validators.required,
+    ],
+    entidadIdSeleccionada: ['', Validators.required],
+  });
 
   prioridadesOpciones = ALERT_PRIORITY_OPTIONS;
-  tiposEntidadDisponibles: ('Lote' | 'Cultivo' | 'Animal')[] = ['Lote', 'Cultivo', 'Animal'];
-  tipoEntidadSeleccionada: 'Lote' | 'Cultivo' | 'Animal' = 'Lote';
-  entidadIdSeleccionada = '';
+  tiposEntidadDisponibles: ('Lote' | 'Cultivo' | 'Animal')[] = [
+    'Lote',
+    'Cultivo',
+    'Animal',
+  ];
+
+  get tipoEntidadSeleccionada(): 'Lote' | 'Cultivo' | 'Animal' {
+    return this.novedadForm.controls.tipoEntidadSeleccionada.value;
+  }
+
+  get entidadIdSeleccionada(): string {
+    return this.novedadForm.controls.entidadIdSeleccionada.value;
+  }
+
+  isInvalid(ctrlName: keyof typeof this.novedadForm.controls): boolean {
+    const ctrl = this.novedadForm.controls[ctrlName];
+    return !!(ctrl && ctrl.invalid && ctrl.touched);
+  }
 
   lotesDisponibles: Lot[] = [];
   cultivosDisponibles: Cultivo[] = [];
@@ -196,7 +227,9 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
   }
 
   async ngOnInit() {
-    this.fechaHora = this.obtenerFechaHoraLocalActual();
+    this.novedadForm.patchValue({
+      fechaHora: this.obtenerFechaHoraLocalActual(),
+    });
     this.preselectedLotId = this.route.snapshot.queryParamMap.get('lotId') || '';
     this.preselectedCropId = this.route.snapshot.queryParamMap.get('cropId') || '';
     this.preselectedAnimalId = this.route.snapshot.queryParamMap.get('animalId') || '';
@@ -275,7 +308,9 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
     }
 
     if (!this.tiposEntidadDisponibles.includes(this.tipoEntidadSeleccionada)) {
-      this.tipoEntidadSeleccionada = this.tiposEntidadDisponibles[0];
+      this.novedadForm.patchValue({
+        tipoEntidadSeleccionada: this.tiposEntidadDisponibles[0],
+      });
     }
   }
 
@@ -301,20 +336,26 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
             this.preselectedAnimalId &&
             this.tiposEntidadDisponibles.includes('Animal')
           ) {
-            this.tipoEntidadSeleccionada = 'Animal';
-            this.entidadIdSeleccionada = this.preselectedAnimalId;
+            this.novedadForm.patchValue({
+              tipoEntidadSeleccionada: 'Animal',
+              entidadIdSeleccionada: this.preselectedAnimalId,
+            });
           } else if (
             this.preselectedCropId &&
             this.tiposEntidadDisponibles.includes('Cultivo')
           ) {
-            this.tipoEntidadSeleccionada = 'Cultivo';
-            this.entidadIdSeleccionada = this.preselectedCropId;
+            this.novedadForm.patchValue({
+              tipoEntidadSeleccionada: 'Cultivo',
+              entidadIdSeleccionada: this.preselectedCropId,
+            });
           } else if (
             this.preselectedLotId &&
             this.tiposEntidadDisponibles.includes('Lote')
           ) {
-            this.tipoEntidadSeleccionada = 'Lote';
-            this.entidadIdSeleccionada = this.preselectedLotId;
+            this.novedadForm.patchValue({
+              tipoEntidadSeleccionada: 'Lote',
+              entidadIdSeleccionada: this.preselectedLotId,
+            });
           }
 
           this.cdr.detectChanges();
@@ -328,7 +369,8 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
   }
 
   onTipoEntidadChange() {
-    this.entidadIdSeleccionada = '';
+    this.novedadForm.patchValue({ entidadIdSeleccionada: '' });
+    this.novedadForm.controls.entidadIdSeleccionada.markAsUntouched();
     this.limpiarSubZona();
     this.limpiarPoligonoBase();
     this.cdr.detectChanges();
@@ -526,7 +568,9 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
       if (loteDetectado) {
         if (this.tipoEntidadSeleccionada === 'Lote') {
-          this.entidadIdSeleccionada = String(loteDetectado.id);
+          this.novedadForm.patchValue({
+            entidadIdSeleccionada: String(loteDetectado.id),
+          });
           this.gpsMensaje = `GPS fijado dentro de "${loteDetectado.name}".`;
           this.actualizarMapaSegunEntidad();
         } else if (this.tipoEntidadSeleccionada === 'Cultivo' && !this.entidadIdSeleccionada) {
@@ -534,7 +578,9 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
             (c) => String(c.loteId) === String(loteDetectado.id)
           );
           if (cultivoEnLote) {
-            this.entidadIdSeleccionada = String(cultivoEnLote.id);
+            this.novedadForm.patchValue({
+              entidadIdSeleccionada: String(cultivoEnLote.id),
+            });
             this.gpsMensaje = `GPS detectó el cultivo "${cultivoEnLote.especie}" en ${loteDetectado.name}.`;
             this.actualizarMapaSegunEntidad();
           } else {
@@ -748,19 +794,36 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
     if (this.isSubmitting) return;
     this.formError = '';
 
-    const tituloLimpio = this.titulo.trim();
-    const descLimpia = this.descripcion.trim();
+    if (this.novedadForm.invalid) {
+      this.novedadForm.markAllAsTouched();
+      this.formError = 'Revisa los campos obligatorios marcados en el formulario.';
+      this.cdr.detectChanges();
+      return;
+    }
 
-    if (!tituloLimpio) {
-      this.formError = 'El título de la novedad es obligatorio.';
+    const {
+      titulo,
+      recordType,
+      priority,
+      fechaHora,
+      descripcion,
+      tipoEntidadSeleccionada,
+      entidadIdSeleccionada,
+    } = this.novedadForm.getRawValue();
+
+    const tituloLimpio = titulo.trim();
+    const descLimpia = descripcion.trim();
+
+    if (tituloLimpio.length < 3) {
+      this.novedadForm.controls.titulo.setErrors({ minlength: true });
+      this.novedadForm.controls.titulo.markAsTouched();
+      this.formError = 'El título debe tener al menos 3 caracteres.';
       return;
     }
-    if (!descLimpia) {
-      this.formError = 'Ingresa una descripción detallada de lo observado.';
-      return;
-    }
-    if (!this.entidadIdSeleccionada) {
-      this.formError = `Debes seleccionar un ${this.tipoEntidadSeleccionada.toLowerCase()} al cual vincular la novedad.`;
+    if (descLimpia.length < 5) {
+      this.novedadForm.controls.descripcion.setErrors({ minlength: true });
+      this.novedadForm.controls.descripcion.markAsTouched();
+      this.formError = 'Ingresa una descripción detallada de al menos 5 caracteres.';
       return;
     }
     if (!this.farmId) {
@@ -772,8 +835,8 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
       return;
     }
 
-    let createdAtStr = this.fechaHora
-      ? this.fechaHora.trim()
+    let createdAtStr = fechaHora
+      ? fechaHora.trim()
       : this.obtenerFechaHoraLocalActual();
     if (createdAtStr.endsWith('Z')) {
       createdAtStr = createdAtStr.slice(0, -1);
@@ -842,24 +905,22 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
           const dto = {
             title: tituloLimpio,
             alertType: 'MANUAL_NOTE',
-            priority: this.priority,
-            recordType: this.recordType,
+            priority,
+            recordType,
             description: descLimpia,
             createdAt: createdAtStr,
             authorId: this.authorId,
             authorName: this.autorNombre,
             images: uploadedPaths,
             relatedLotId:
-              this.tipoEntidadSeleccionada === 'Lote'
-                ? this.entidadIdSeleccionada
-                : null,
+              tipoEntidadSeleccionada === 'Lote' ? entidadIdSeleccionada : null,
             relatedCropId:
-              this.tipoEntidadSeleccionada === 'Cultivo'
-                ? this.entidadIdSeleccionada
+              tipoEntidadSeleccionada === 'Cultivo'
+                ? entidadIdSeleccionada
                 : null,
             relatedAnimalId:
-              this.tipoEntidadSeleccionada === 'Animal'
-                ? this.entidadIdSeleccionada
+              tipoEntidadSeleccionada === 'Animal'
+                ? entidadIdSeleccionada
                 : null,
             polygonLimit: finalPolygon,
             centroid: finalCentroid,

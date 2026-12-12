@@ -1,5 +1,11 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
@@ -56,6 +62,7 @@ import { SpectralMapService } from '../../../../core/services/spectral-map.servi
 import { ContextService } from '../../../../core/services/context.service';
 import { NetworkService } from '../../../../core/services/network.service';
 import { SyncService } from '../../../../core/services/sync.service';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 import { environment } from '../../../../../environments/environment';
 import {
   LIVESTOCK_LOT_TYPES,
@@ -76,7 +83,6 @@ import { Finca } from '../../../../core/models/finca.model';
   styleUrls: ['./lote-detalle.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     IonHeader,
     IonToolbar,
@@ -96,9 +102,12 @@ import { Finca } from '../../../../core/models/finca.model';
     IonItem,
     IonInput,
     IonTextarea,
+    AreaUnitPipe,
   ],
 })
-export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy {
+export class LoteDetallePage
+  implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy
+{
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -185,9 +194,7 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
 
   get canDeleteLot(): boolean {
     return (
-      this.userRole === 'OWNER' &&
-      !!this.lote &&
-      this.lote.state !== 'INACTIVE'
+      this.userRole === 'OWNER' && !!this.lote && this.lote.state !== 'INACTIVE'
     );
   }
 
@@ -201,6 +208,18 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
 
   get canManageAnimals(): boolean {
     return ['OWNER', 'FOREMAN'].includes(this.userRole);
+  }
+
+  mostrarTodosAnimales = false;
+
+  get animalesVisibles(): Animal[] {
+    return this.mostrarTodosAnimales
+      ? this.animalesRelacionados
+      : this.animalesRelacionados.slice(0, 3);
+  }
+
+  toggleMostrarTodosAnimales(): void {
+    this.mostrarTodosAnimales = !this.mostrarTodosAnimales;
   }
 
   get isLivestockLot(): boolean {
@@ -329,8 +348,7 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
       },
       error: () => {
         this.isLoading = false;
-        this.errorMessage =
-          'Ocurrió un error al obtener los datos del lote.';
+        this.errorMessage = 'Ocurrió un error al obtener los datos del lote.';
         this.cdr.detectChanges();
         refresher?.target?.complete();
       },
@@ -343,10 +361,14 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
     forkJoin({
       crops:
         this.lote.type === 'AGRICULTURAL'
-          ? this.cropService.getCropsByFarm(farmId).pipe(catchError(() => of([])))
+          ? this.cropService
+              .getCropsByFarm(farmId)
+              .pipe(catchError(() => of([])))
           : of([] as Cultivo[]),
       animals: this.isLivestockLot
-        ? this.animalService.getAnimalsByFarm(farmId).pipe(catchError(() => of([])))
+        ? this.animalService
+            .getAnimalsByFarm(farmId)
+            .pipe(catchError(() => of([])))
         : of([] as Animal[]),
       maps: this.spectralMapService
         .getMapsByFarm(farmId)
@@ -385,10 +407,9 @@ export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnD
     if (!container || !this.lote?.polygon?.length) return;
 
     if (!this.mapaLote) {
-      this.mapaLote = L.map('mapa-lote-detalle', { zoomControl: false }).setView(
-        [-29.161, -67.4983],
-        15
-      );
+      this.mapaLote = L.map('mapa-lote-detalle', {
+        zoomControl: false,
+      }).setView([-29.161, -67.4983], 15);
       L.control.zoom({ position: 'topright' }).addTo(this.mapaLote);
       L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
         maxZoom: 22,

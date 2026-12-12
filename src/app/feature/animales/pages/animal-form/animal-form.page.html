@@ -216,7 +216,7 @@
                   formControlName="assignedLotId">
                   @for (lote of lotesDisponibles; track lote.id) {
                     <ion-select-option [value]="lote.id">
-                      {{ lote.name }} ({{ lote.hectares }} ha)
+                      {{ lote.name }} ({{ lote.hectares | areaUnit }})
                     </ion-select-option>
                   }
                 </ion-select>

@@ -12,12 +12,15 @@ AgroTrack Mobile is an Android and web field-companion application that solves r
 The app uses a mixed navigation shell anchored by a swipe-enabled side menu (`ion-menu` with `maxEdgeStart="70"`) and guarded lazy-loaded routes:
 
 - **Login & Password Recovery (`/login`, `/forgot-password`):** Direct login for existing Web subscribers powered by `ReactiveFormsModule` (`FormBuilder` + `Validators`), session expiration enforcement, and a multi-step visual OTP password recovery flow (without in-app account creation).
-- **Dashboard & Farm Selector (`/home`):** Active farm switcher, real-time alert monitoring, quick metrics, and interactive summary modals (`ion-modal`).
-- **Interactive Geospatial Map (`/mapa`):** Satellite (Google) and topographic (OpenTopoMap) base layers, spectral index overlays, SENASA livestock category filters, freehand polygon/rectangle/circle lot drawing (`@geoman-io/leaflet-geoman-free`) with a reactive creation modal form (`loteForm`), and bottom-sheet lot details (`ion-modal` with breakpoints).
-- **Crops Management (`/cultivos`, `/cultivos/nuevo`, `/cultivos/editar/:id`, `/cultivos/:id`):** Crop inventory with pull-to-refresh (`ion-refresher`), reactive agronomic & RENSPA (SENASA) form (`cultivoForm`) featuring species autocomplete and a live satellite polygon preview.
-- **Field News & Incidents (`/novedades`, `/novedades/nueva`, `/novedades/:id`):** Field event reporting with georeferenced GPS coordinates and camera photo evidence.
-- **Operational Tasks (`/tareas`, `/tareas/nueva`, `/tareas/:id`):** Task listing with pull-to-refresh (`ion-refresher`), assignment workflows, evidence photo uploads, and completion tracking.
-- **Farm Configuration & Personnel (`/configuracion`, `/personas`):** Farm profile management, IoT livestock collar pairing, personnel directory/roles, and an offline sync queue inspection modal.
+- **Dashboard & Farm Selector (`/home`):** Active farm switcher with live weather data (`Open-Meteo` via `ClimaService` with offline cache), real-time alert monitoring, top-bar floating popovers (`ion-popover`) for notifications and profile/preferences, and quick metrics.
+- **Interactive Geospatial Map (`/mapa`):** Satellite (Google) and topographic (OpenTopoMap) base layers, spectral index overlays, SENASA livestock category filters, freehand polygon/rectangle/circle lot drawing (`@geoman-io/leaflet-geoman-free`) with a reactive creation modal form (`loteForm`), and bottom-sheet lot details (`ion-modal` with breakpoints) linked directly to full lot detail views.
+- **Lots Management (`/lotes`, `/lotes/nuevo`, `/lotes/editar/:id`, `/lotes/:id`):** Role-scoped lot directory, polygon & circle creation/editing with live geodesic area calculation, crop/livestock detail breakdown, and safe soft-delete confirmation.
+- **Spectral Maps (`/mapas-espectrales`, `/mapas-espectrales/:id`):** Satellite vegetation/moisture index catalog (NDVI, NDWI, NDMI, etc.) with offline metadata caching and full-screen interactive Leaflet overlay inspection.
+- **Crops Management (`/cultivos`, `/cultivos/nuevo`, `/cultivos/editar/:id`, `/cultivos/:id`):** Crop inventory with pull-to-refresh (`ion-refresher`), reactive agronomic & RENSPA (SENASA) form (`cultivoForm`) featuring species autocomplete, harvest registration, and live satellite polygon previews.
+- **Livestock & Real-Time IoT Telemetry (`/animales`, `/animales/nuevo`, `/animales/editar/:id`, `/animales/:id`):** SENASA animal registry, lot transfers, sanitary event logging, IoT collar pairing, and real-time GPS tracking + automatic geofence breach alerts over STOMP WebSockets (`/topic/farms/{farmId}/telemetry` & `/alerts`).
+- **Field News & Incidents (`/novedades`, `/novedades/nueva`, `/novedades/:id`):** Reactive field event reporting (`novedadForm`) with georeferenced GPS coordinates, sub-zone drawing, and camera photo evidence.
+- **Operational Tasks (`/tareas`, `/tareas/nueva`, `/tareas/:id`):** Task listing with pull-to-refresh (`ion-refresher`) and swipe quick-actions (`ion-item-sliding` to start pending tasks or open details), reactive task assignment (`tareaForm`), evidence photo uploads, and `CREATED` → `IN_PROGESS` → `FINISH` workflow tracking.
+- **Farm Configuration, Preferences & Personnel (`/configuracion`, `/personas`):** Farm profile management, reactive unit conversion preferences (`ha ↔ ac` via `AreaUnitPipe`, `°C ↔ °F` via `TempUnitPipe`), High-Contrast accessibility mode, IoT livestock collar pairing, personnel directory/roles, and an offline sync queue inspection modal.
 
 ### Native Capacitor Plugins
 - **Camera (`@capacitor/camera`):** Captures field photo evidence directly from device camera or gallery in tasks and news reports.
@@ -32,10 +35,10 @@ The app uses a mixed navigation shell anchored by a swipe-enabled side menu (`io
 ## Technologies
 
 - **Ionic 9** (`@ionic/angular` `^9.0.0`)
-- **Angular 22** (Standalone Components, `ReactiveFormsModule`, RxJS)
+- **Angular 22** (Standalone Components, `@if`/`@for` Control Flow, `ReactiveFormsModule`, RxJS)
 - **Capacitor 8** (`@capacitor/core` `8.5.2`, `@capacitor/android` `^8.5.2`)
 - **Mapping & Realtime:** Leaflet `^1.9.4`, `@geoman-io/leaflet-geoman-free`, `@stomp/rx-stomp`, `sockjs-client`
-- **Testing:** Vitest (`~4.0.18`) via Angular CLI (`ng test`)
+- **Quality & Testing:** Vitest (`~4.0.18`) via Angular CLI (`ng test` — 19 spec suites, 63 unit tests including `HttpTestingController`), ESLint (`npm run lint` — 0 errors)
 
 ---
 
@@ -268,10 +271,10 @@ From Android Studio, select a physical device or AVD emulator and run **Run 'app
 
 ## Technical Decisions
 
-- **Standalone Architecture & Enforced Light Theme:** Every screen is built as an Angular 22 standalone component with lazy-loaded routes protected by `authGuard`/`noAuthGuard`, avoiding `NgModule` overhead. `src/theme/variables.scss` enforces an AgroTrack Light Mode palette (`#0d8a5c` primary) alongside custom Android adaptive launcher icons and branded splash screens for outdoor field visibility.
-- **Reactive Forms (`ReactiveFormsModule`) & Session Lifecycle Security:** Core forms—Authentication (`LoginComponent`), Map Lot Creation (`MapaPage`), and Crop Registration/Edition (`CultivoFormPage`)—use `FormBuilder`, `FormGroup`, and `Validators` for explicit validation rules. `AuthService` and `authInterceptor` combine expiration timers, foreground `appStateChange` validation, and automatic `401` logout so expired sessions cannot linger offline or online.
-- **Online-First Offline Fallback & Outbox Queue:** `authInterceptor` enforces fast request timeouts (`3500ms` standard / `7000ms` images) to detect drops rapidly via `NetworkService`. `@capacitor/preferences` was chosen over SQLite for `OfflineStorageService` and `SyncService` to provide zero-migration JSON persistence for farm caches and a deferred outbox queue with automatic replay upon reconnection.
-- **Native Sensor & Mapping Integration:** `@capacitor/camera`, `@capacitor/geolocation`, and `@capacitor/local-notifications` are wrapped with centralized runtime permission checks (`PermissionService`), while Leaflet + Geoman allow field operators to draw and inspect spatial polygons directly inside Capacitor's WebView without third-party proprietary map SDK fees.
+- **Standalone Architecture, Modern Control Flow & Enforced Light Theme:** Every screen is built as an Angular 22 standalone component using modern `@if`/`@for` control flow and lazy-loaded routes protected by `authGuard`/`noAuthGuard`, passing `npm run lint` with `0` errors. `src/theme/variables.scss` enforces an AgroTrack Light Mode palette (`#0d8a5c` primary) alongside an optional High-Contrast mode, custom Android adaptive launcher icons, and branded splash screens for outdoor field visibility.
+- **Reactive Forms (`ReactiveFormsModule`) & Session Lifecycle Security:** Core forms—Authentication (`LoginComponent`), Map/Lots (`MapaPage`, `LoteFormPage`), Crops (`CultivoFormPage`), Livestock (`AnimalFormPage`), Tasks (`TareaFormPage`), and Field News (`NovedadFormPage`)—use `FormBuilder`, `FormGroup`, `Validators`, `<ion-note>` error feedback, and `markAllAsTouched()`. `AuthService` and `authInterceptor` combine expiration timers, foreground `appStateChange` validation, and automatic `401` logout so expired sessions cannot linger offline or online.
+- **Online-First Offline Fallback & Outbox Queue:** `authInterceptor` enforces request timeouts (`10s` standard / `15s` uploads) and `NetworkService` pairs `@capacitor/network` with an active recovery probe to prevent offline lockouts. `@capacitor/preferences` was chosen over SQLite for `OfflineStorageService` and `SyncService` to provide zero-migration JSON persistence for farm caches, unit preferences, and a deferred outbox queue with automatic replay upon reconnection.
+- **Native Sensor, Weather & Mapping Integration:** `@capacitor/camera`, `@capacitor/geolocation`, and `@capacitor/local-notifications` are wrapped with centralized runtime permission checks (`PermissionService`), while Leaflet + Geoman allow field operators to draw and inspect spatial polygons and real-time IoT collar positions directly inside Capacitor's WebView without proprietary map SDK fees. External weather requests (`ClimaService` → Open-Meteo) bypass `authInterceptor` via `HttpBackend` so JWT headers are never leaked to third-party APIs.
 
 ---
 

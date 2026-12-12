@@ -17,6 +17,8 @@ const REFRESH_THRESHOLD_SECONDS = 24 * 60 * 60; // 24 horas
 })
 export class AuthService implements OnDestroy {
   private apiUrl = environment.apiUrl + '/auth';
+  private http = inject(HttpClient);
+  private router = inject(Router);
   private contextService = inject(ContextService);
   private networkService = inject(NetworkService);
 
@@ -28,7 +30,7 @@ export class AuthService implements OnDestroy {
   private refreshInFlight: Promise<string | null> | null = null;
   private expirationTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private http: HttpClient, private router: Router) {
+  constructor() {
     this.checkInitialToken();
     this.initAppStateListener();
   }
