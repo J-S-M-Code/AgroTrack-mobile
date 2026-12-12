@@ -5,16 +5,19 @@ import { firstValueFrom } from 'rxjs';
 import { 
   IonHeader, IonToolbar, IonContent, IonButtons, IonMenuButton, 
   IonIcon, IonBadge, IonAvatar, IonButton, IonCard, IonCardHeader, 
-  IonCardTitle, IonCardSubtitle, IonCardContent, IonTitle, IonSpinner, 
-  IonModal, IonList, IonItem, ViewWillEnter
+  IonCardTitle, IonCardSubtitle, IonCardContent, IonTitle, IonSpinner,
+  IonPopover, ViewWillEnter
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { 
   notificationsOutline, locationOutline, cloudOutline, waterOutline,
   closeOutline, checkmarkCircleOutline, alertCircleOutline, calendarOutline,
-  businessOutline
+  businessOutline, personOutline, optionsOutline, logOutOutline,
+  chevronForwardOutline, close
 } from 'ionicons/icons';
+import { AuthService } from '../core/auth/services/auth.service';
 import { FarmService } from '../core/services/farm.service';
+import { ClimaService } from '../core/services/clima.service';
 import { ContextService } from '../core/services/context.service';
 import { NotificationService } from '../core/services/notification.service';
 import { TaskService } from '../core/services/task.service';
@@ -23,6 +26,7 @@ import { Tarea } from '../core/models/tarea.model';
 import { UserService } from '../core/services/user.service';
 
 import { FincaMinimapComponent } from '../shared/components/finca-minimap/finca-minimap.component';
+import { TempUnitPipe } from '../shared/pipes/temp-unit.pipe';
 
 @Component({
   selector: 'app-home',
@@ -33,12 +37,14 @@ import { FincaMinimapComponent } from '../shared/components/finca-minimap/finca-
     CommonModule, DatePipe, IonHeader, IonToolbar, IonContent, IonButtons, 
     IonMenuButton, IonIcon, IonBadge, IonAvatar, IonButton, 
     IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, 
-    IonCardContent, IonTitle, IonSpinner, IonModal, IonList, IonItem,
-    FincaMinimapComponent
+    IonCardContent, IonTitle, IonSpinner, IonPopover,
+    FincaMinimapComponent, TempUnitPipe
   ],
 })
 export class HomePage implements ViewWillEnter {
+  authService = inject(AuthService);
   farmService = inject(FarmService);
+  climaService = inject(ClimaService);
   contextService = inject(ContextService);
   notificationService = inject(NotificationService);
   taskService = inject(TaskService);
@@ -49,9 +55,15 @@ export class HomePage implements ViewWillEnter {
   fincas: Finca[] = [];
   isLoading = true;
   usuarioNombre = '';
+  usuarioNombreCompleto = '';
+  usuarioEmail = '';
   errorMessage = '';
 
   isNotificacionesModalOpen = false;
+  notifPopoverEvent: Event | undefined;
+  isPerfilMenuOpen = false;
+  perfilPopoverEvent: Event | undefined;
+  private accionPerfilPendiente: 'perfil' | 'preferencias' | 'logout' | null = null;
   cargandoNotificaciones = false;
   tareasPendientes: Tarea[] = [];
 
@@ -59,7 +71,8 @@ export class HomePage implements ViewWillEnter {
     addIcons({ 
       notificationsOutline, locationOutline, cloudOutline, waterOutline,
       closeOutline, checkmarkCircleOutline, alertCircleOutline, calendarOutline,
-      businessOutline
+      businessOutline, personOutline, optionsOutline, logOutOutline,
+      chevronForwardOutline, close
     });
   }
 
@@ -83,7 +96,8 @@ export class HomePage implements ViewWillEnter {
     return 'Finca';
   }
 
-  abrirModalNotificaciones() {
+  abrirModalNotificaciones(event?: Event) {
+    this.notifPopoverEvent = event;
     this.isNotificacionesModalOpen = true;
     this.cargandoNotificaciones = true;
     this.taskService.getMyAssignedTasks().subscribe({
@@ -139,6 +153,10 @@ export class HomePage implements ViewWillEnter {
     this.userService.getCurrentUser().subscribe({
       next: (user) => {
         this.usuarioNombre = user.name;
+        this.usuarioNombreCompleto = user.lastName
+          ? `${user.name} ${user.lastName}`
+          : user.name;
+        this.usuarioEmail = user.email || '';
         this.cdr.detectChanges(); // Forzar renderizado
       },
       error: (err) => {
@@ -146,6 +164,40 @@ export class HomePage implements ViewWillEnter {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  abrirMenuPerfil(event?: Event) {
+    this.perfilPopoverEvent = event;
+    this.accionPerfilPendiente = null;
+    this.isPerfilMenuOpen = true;
+  }
+
+  cerrarMenuPerfil() {
+    this.isPerfilMenuOpen = false;
+  }
+
+  ejecutarAccionPerfil(accion: 'perfil' | 'preferencias' | 'logout') {
+    this.accionPerfilPendiente = accion;
+    this.isPerfilMenuOpen = false;
+  }
+
+  onMenuPerfilDismiss() {
+    this.isPerfilMenuOpen = false;
+    const accion = this.accionPerfilPendiente;
+    this.accionPerfilPendiente = null;
+
+    if (accion === 'perfil') {
+      void this.router.navigate(['/configuracion'], {
+        queryParams: { tab: 'perfil' },
+      });
+    } else if (accion === 'preferencias') {
+      void this.router.navigate(['/configuracion'], {
+        queryParams: { tab: 'preferencias' },
+      });
+    } else if (accion === 'logout') {
+      this.contextService.clearFarmContext();
+      void this.authService.logout();
+    }
   }
 
   cargarFincas() {
@@ -158,6 +210,7 @@ export class HomePage implements ViewWillEnter {
         this.fincas = fincas;
         this.isLoading = false;
         this.cdr.detectChanges(); // Forzar renderizado
+        this.cargarClimaFincas(fincas);
       },
       error: (err) => {
         console.error('Error cargando fincas:', err);
@@ -166,6 +219,55 @@ export class HomePage implements ViewWillEnter {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private cargarClimaFincas(fincas: Finca[]) {
+    fincas.forEach((finca) => {
+      const coords = this.resolverCoordenadasFinca(finca);
+      if (!coords) return;
+
+      this.climaService
+        .obtenerClimaFinca(finca.id, coords.lat, coords.lon)
+        .subscribe({
+          next: (clima) => {
+            if (clima) {
+              finca.clima = clima;
+              this.cdr.detectChanges();
+            }
+          },
+          error: () => {},
+        });
+    });
+  }
+
+  private resolverCoordenadasFinca(
+    finca: Finca
+  ): { lat: number; lon: number } | null {
+    if (
+      typeof finca.lat === 'number' &&
+      typeof finca.lon === 'number' &&
+      !isNaN(finca.lat) &&
+      !isNaN(finca.lon) &&
+      (finca.lat !== 0 || finca.lon !== 0)
+    ) {
+      return { lat: finca.lat, lon: finca.lon };
+    }
+    if (Array.isArray(finca.polygon) && finca.polygon.length > 0) {
+      let sumLat = 0;
+      let sumLon = 0;
+      let count = 0;
+      for (const pt of finca.polygon) {
+        if (Array.isArray(pt) && pt.length >= 2) {
+          sumLat += Number(pt[0]);
+          sumLon += Number(pt[1]);
+          count++;
+        }
+      }
+      if (count > 0) {
+        return { lat: sumLat / count, lon: sumLon / count };
+      }
+    }
+    return null;
   }
 
   seleccionarFinca(finca: Finca) {

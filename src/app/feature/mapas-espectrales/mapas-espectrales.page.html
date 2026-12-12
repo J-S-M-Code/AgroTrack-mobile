@@ -1,0 +1,257 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+
+    <ion-title>Mapas Espectrales</ion-title>
+
+    @if (fincaActiva) {
+      <ion-buttons slot="end">
+        <ion-button class="filter-header-btn" (click)="abrirModalFiltros()" aria-label="Filtros avanzados">
+          <ion-icon slot="icon-only" name="options-outline"></ion-icon>
+          @if (cantidadFiltrosActivos > 0) {
+            <ion-badge color="warning" class="filter-badge">
+              {{ cantidadFiltrosActivos }}
+            </ion-badge>
+          }
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+
+  @if (fincaActiva) {
+    <ion-toolbar class="controls-toolbar">
+      <div class="controls-wrapper">
+        <ion-searchbar
+          class="maps-searchbar"
+          placeholder="Buscar por descripción o índice..."
+          [value]="searchTerm"
+          [debounce]="150"
+          (ionInput)="onSearchInput($event)"
+          (ionClear)="onSearchClear()">
+        </ion-searchbar>
+
+        <div class="index-chips-row">
+          <button
+            type="button"
+            class="idx-chip"
+            [class.active]="selectedIndex === ''"
+            (click)="seleccionarIndiceChip('')">
+            Todos
+          </button>
+          @for (idx of indicesDisponibles; track idx) {
+            <button
+              type="button"
+              class="idx-chip"
+              [class.active]="selectedIndex === idx"
+              (click)="seleccionarIndiceChip(idx)">
+              {{ idx }}
+            </button>
+          }
+        </div>
+      </div>
+    </ion-toolbar>
+  }
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)" [disabled]="!fincaActiva">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-body">
+    @if (!fincaActiva && !isLoading) {
+      <div class="state-box">
+        <div class="state-icon-circle">
+          <ion-icon name="layers-outline"></ion-icon>
+        </div>
+        <h3>Selecciona una finca primero</h3>
+        <p>Ingresa a una finca desde Mis Fincas para consultar sus vuelos y mapas espectrales.</p>
+        <ion-button color="primary" (click)="irAMisFincas()">Ir a Mis Fincas</ion-button>
+      </div>
+    } @else {
+      <div class="farm-context-banner">
+        <div class="farm-context-info">
+          <ion-icon name="layers-outline" color="primary"></ion-icon>
+          <span>Monitoreo satelital · <strong>{{ fincaActiva?.name }}</strong></span>
+        </div>
+        @if (!isLoading) {
+          <span class="results-count">
+            {{ filteredMapas.length }} {{ filteredMapas.length === 1 ? 'mapa' : 'mapas' }}
+          </span>
+        }
+      </div>
+
+      @if (cantidadFiltrosActivos > 0) {
+        <div class="active-filters-row">
+          @if (selectedIndex) {
+            <ion-chip color="primary" outline="true" (click)="selectedIndex = ''; aplicarFiltros()">
+              <ion-label>Índice: {{ selectedIndex }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          @if (selectedStatus) {
+            <ion-chip color="primary" outline="true" (click)="selectedStatus = ''; aplicarFiltros()">
+              <ion-label>Estado: {{ traducirEstado(selectedStatus) }}</ion-label>
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-chip>
+          }
+          <button type="button" class="clear-inline-btn" (click)="limpiarFiltros()">Limpiar</button>
+        </div>
+      }
+
+      @if (isLoading) {
+        <div class="state-box">
+          <ion-spinner name="crescent" color="primary"></ion-spinner>
+          <p>Cargando mapas espectrales...</p>
+        </div>
+      } @else if (errorMessage) {
+        <div class="state-box">
+          <div class="state-icon-circle danger">
+            <ion-icon name="warning-outline"></ion-icon>
+          </div>
+          <h3>Error de conexión</h3>
+          <p>{{ errorMessage }}</p>
+          <ion-button fill="outline" color="primary" (click)="cargarMapas()">
+            <ion-icon slot="start" name="refresh-outline"></ion-icon>
+            Reintentar
+          </ion-button>
+        </div>
+      } @else if (filteredMapas.length === 0) {
+        <div class="state-box">
+          <div class="state-icon-circle">
+            <ion-icon name="layers-outline"></ion-icon>
+          </div>
+          <h3>Sin mapas para mostrar</h3>
+          <p>No se encontraron vuelos o índices que coincidan con los filtros aplicados.</p>
+          @if (cantidadFiltrosActivos > 0 || searchTerm) {
+            <ion-button fill="outline" color="primary" (click)="limpiarFiltros(); onSearchClear()">
+              Restablecer filtros
+            </ion-button>
+          }
+        </div>
+      } @else {
+        <div class="maps-list">
+          @for (mapa of filteredMapas; track mapa.idMap || $index) {
+            <ion-card class="map-card" button="true" (click)="verDetalle(mapa)">
+              <ion-card-content class="map-card-content">
+                <div class="card-top-row">
+                  <div class="title-group">
+                    <span class="index-badge">{{ mapa.indexType }}</span>
+                    <span class="index-sub">{{ getDescripcionIndice(mapa.indexType) }}</span>
+                    @if (mapa.isPendingSync) {
+                      <span class="pending-badge">
+                        <ion-icon name="cloud-upload-outline"></ion-icon> Pendiente
+                      </span>
+                    }
+                  </div>
+                  <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+                </div>
+
+                @if (mapa.description) {
+                  <p class="map-desc">{{ mapa.description }}</p>
+                }
+
+                <div class="meta-row">
+                  <span class="meta-item">
+                    <ion-icon name="calendar-outline"></ion-icon>
+                    {{ mapa.flightDate | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                  <span
+                    class="state-pill"
+                    [class.st-ready]="mapa.mapStatus === 'READY'"
+                    [class.st-proc]="mapa.mapStatus === 'PROCESSING' || mapa.mapStatus === 'PENDING'"
+                    [class.st-err]="mapa.mapStatus === 'ERROR'">
+                    {{ traducirEstado(mapa.mapStatus) }}
+                  </span>
+                </div>
+
+                <div class="metrics-row">
+                  <span class="metric-chip">
+                    <ion-icon name="scan-outline"></ion-icon>
+                    GSD: {{ mapa.resolutionGSD ? (mapa.resolutionGSD + ' cm/px') : 'N/D' }}
+                  </span>
+                  <span class="metric-chip">
+                    <ion-icon name="cloud-outline"></ion-icon>
+                    Nubes: {{ mapa.cloudCoverPercentage ?? 0 }}%
+                  </span>
+                </div>
+
+                @if (mapa.mapStatus === 'PROCESSING' || mapa.mapStatus === 'PENDING') {
+                  <ion-progress-bar type="indeterminate" color="primary"></ion-progress-bar>
+                }
+              </ion-card-content>
+            </ion-card>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isFiltrosOpen"
+    (didDismiss)="cerrarModalFiltros()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="sheet-wrap">
+        <div class="sheet-head">
+          <strong>Filtrar Mapas Espectrales</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
+
+        <ion-list class="filter-modal-list" lines="full">
+          <ion-item>
+            <ion-select
+              label="Índice Espectral"
+              labelPlacement="stacked"
+              interface="popover"
+              placeholder="Todos"
+              [value]="selectedIndex"
+              (ionChange)="selectedIndex = $event.detail.value; aplicarFiltros()">
+              <ion-select-option value="">Todos los índices</ion-select-option>
+              @for (idx of indicesDisponibles; track idx) {
+                <ion-select-option [value]="idx">{{ idx }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item lines="none">
+            <ion-select
+              label="Estado de Procesamiento"
+              labelPlacement="stacked"
+              interface="popover"
+              placeholder="Todos"
+              [value]="selectedStatus"
+              (ionChange)="selectedStatus = $event.detail.value; aplicarFiltros()">
+              <ion-select-option value="">Todos los estados</ion-select-option>
+              <ion-select-option value="READY">Listo</ion-select-option>
+              <ion-select-option value="PROCESSING">Procesando</ion-select-option>
+              <ion-select-option value="PENDING">Pendiente</ion-select-option>
+              <ion-select-option value="ERROR">Error</ion-select-option>
+            </ion-select>
+          </ion-item>
+        </ion-list>
+
+        <div class="modal-actions-footer">
+          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">
+            Ver Resultados ({{ filteredMapas.length }})
+          </ion-button>
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            [disabled]="cantidadFiltrosActivos === 0"
+            (click)="limpiarFiltros(); cerrarModalFiltros()">
+            Limpiar Filtros
+          </ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -28,6 +28,36 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'lotes',
+    loadComponent: () => import('./feature/lotes/lotes.page').then(m => m.LotesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/nuevo',
+    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/editar/:id',
+    loadComponent: () => import('./feature/lotes/pages/lote-form/lote-form.page').then(m => m.LoteFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'lotes/:id',
+    loadComponent: () => import('./feature/lotes/pages/lote-detalle/lote-detalle.page').then(m => m.LoteDetallePage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'mapas-espectrales',
+    loadComponent: () => import('./feature/mapas-espectrales/mapas-espectrales.page').then(m => m.MapasEspectralesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'mapas-espectrales/:id',
+    loadComponent: () => import('./feature/mapas-espectrales/pages/mapa-espectral-detalle/mapa-espectral-detalle.page').then(m => m.MapaEspectralDetallePage),
+    canActivate: [authGuard]
+  },
+  {
     path: 'cultivos',
     loadComponent: () => import('./feature/cultivos/cultivos.page').then(m => m.CultivosPage),
     canActivate: [authGuard]
@@ -45,6 +75,26 @@ export const routes: Routes = [
   {
     path: 'cultivos/:id',
     loadComponent: () => import('./feature/cultivos/pages/cultivo-detalle/cultivo-detalle.page').then(m => m.CultivoDetallePage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales',
+    loadComponent: () => import('./feature/animales/animales.page').then(m => m.AnimalesPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/nuevo',
+    loadComponent: () => import('./feature/animales/pages/animal-form/animal-form.page').then(m => m.AnimalFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/editar/:id',
+    loadComponent: () => import('./feature/animales/pages/animal-form/animal-form.page').then(m => m.AnimalFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'animales/:id',
+    loadComponent: () => import('./feature/animales/pages/animal-detalle/animal-detalle.page').then(m => m.AnimalDetallePage),
     canActivate: [authGuard]
   },
   {

@@ -1,7 +1,7 @@
-:host, .detail-body, .kv-list, .events-list, .modal-footer-btns, .act-list, .time-info, .map-legend, .act-txt {
+:host, .detail-body, .kv-list, .events-list, .modal-footer-btns, .time-info, .map-legend {
   display: flex; flex-direction: column;
 }
-.info-chip, .card-section-title, .time-point, .progress-row, .layer-btn, .act-btn, .act-ico {
+.info-chip, .card-section-title, .time-point, .progress-row, .layer-btn {
   display: flex; align-items: center;
 }
 :host { height: 100%; }
@@ -16,7 +16,7 @@
 .badges-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
 .info-chip { gap: 5px; font-size: .8rem; font-weight: 600; color: #334155; background: #f8fafc; padding: 4px 10px; border-radius: 99px; border: 1px solid #e2e8f0; }
 .unassigned { color: #b45309; background: #fffbeb; }
-.perennial, .ico-green { color: #0d8a5c; background: #e6f4ea; }
+.perennial { color: #0d8a5c; background: #e6f4ea; }
 
 .card-section-title { margin: 0 0 14px; font-size: 1rem; font-weight: 700; color: #1e293b; gap: 8px; }
 .card-section-title ion-icon { color: #0d8a5c; }
@@ -49,21 +49,10 @@
 .layer-btn { gap: 4px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; padding: 6px 12px; border-radius: 99px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .layer-btn.active { background: #0d8a5c; color: #fff; border-color: #0d8a5c; }
 
-.map-box { position: relative; height: 280px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+.map-box { position: relative; height: clamp(340px, 46vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
 .detail-map { width: 100%; height: 100%; z-index: 1; }
 .map-legend { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(255,255,255,.94); padding: 8px 10px; border-radius: 8px; z-index: 500; font-size: .76rem; color: #475569; pointer-events: none; }
 
 .inline-empty { text-align: center; padding: 18px 12px; font-size: .84rem; color: #64748b; background: #f8fafc; border-radius: 10px; }
 .danger-title { color: #dc2626; }
 .modal-desc { margin: 0 0 12px; font-size: .85rem; color: #475569; }
-
-.act-list { gap: 8px; }
-.act-btn { width: 100%; gap: 12px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; text-align: left; color: #1e293b; }
-.act-btn.danger { background: #fff5f5; border-color: #fecaca; color: #dc2626; }
-.act-ico { width: 38px; height: 38px; border-radius: 10px; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
-.ico-amber { background: #fef3c7; color: #d97706; }
-.ico-blue { background: #e0f2fe; color: #0284c7; }
-.ico-red { background: #fee2e2; color: #dc2626; }
-.act-txt { flex: 1; gap: 2px; font-size: .9rem; }
-.act-txt small { font-size: .75rem; color: #64748b; }
-.act-arr { color: #94a3b8; }

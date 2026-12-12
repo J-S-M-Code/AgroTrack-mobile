@@ -31,7 +31,7 @@
 .rel-action { font-size: .76rem; font-weight: 700; color: #0d8a5c; display: flex; align-items: center; }
 .gps-assist-banner { display: flex; align-items: center; gap: 6px; padding: 8px 10px; margin-bottom: 10px; border-radius: 8px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-size: .78rem; font-weight: 600; }
 .gps-assist-banner.inside { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
-.map-box { height: 220px; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
+.map-box { height: clamp(340px, 46vh, 460px); border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
 .leaflet-box, .photo-item img { width: 100%; height: 100%; object-fit: cover; }
 .count-pill { background: #eff6ff; color: #1d4ed8; }
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }

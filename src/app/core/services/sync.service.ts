@@ -183,6 +183,7 @@ export class SyncService implements OnDestroy {
           const nextRetries = (op.retryCount || 0) + 1;
           const isTerminal = (status >= 400 && status < 500) || nextRetries >= 3;
           const errorMsg =
+            err?.error?.error ||
             err?.error?.message ||
             err?.message ||
             `Error HTTP ${status || 'desconocido'}`;
@@ -226,6 +227,9 @@ export class SyncService implements OnDestroy {
 
   private async preparePayloadWithAttachments(op: OutboxOperation): Promise<any> {
     const payloadCopy = op.payload ? JSON.parse(JSON.stringify(op.payload)) : {};
+    if (payloadCopy && typeof payloadCopy === 'object') {
+      delete payloadCopy.__meta;
+    }
     if (!op.attachments || op.attachments.length === 0) {
       return payloadCopy;
     }
@@ -278,7 +282,12 @@ export class SyncService implements OnDestroy {
     }
 
     const createdId =
-      parsed?.idTask || parsed?.idAlert || parsed?.idCrop || parsed?.id;
+      parsed?.idTask ||
+      parsed?.idAlert ||
+      parsed?.idCrop ||
+      parsed?.idAnimal ||
+      parsed?.idLot ||
+      parsed?.id;
     if (!createdId) {
       return queue;
     }

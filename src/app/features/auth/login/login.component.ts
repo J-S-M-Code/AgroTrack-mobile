@@ -1,19 +1,48 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonItem, IonInput, IonButton, IonIcon, IonLabel, IonList, IonSpinner, IonBadge } from '@ionic/angular';
+import {
+  IonContent,
+  IonItem,
+  IonInput,
+  IonButton,
+  IonIcon,
+  IonLabel,
+  IonList,
+  IonSpinner,
+  IonBadge,
+} from '@ionic/angular';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/services/auth.service';
 import { NetworkService } from '../../../core/services/network.service';
 import { addIcons } from 'ionicons';
-import { warningOutline, mailOutline, lockClosedOutline, arrowForwardOutline, eyeOutline, eyeOffOutline } from 'ionicons/icons';
+import {
+  warningOutline,
+  mailOutline,
+  lockClosedOutline,
+  arrowForwardOutline,
+  eyeOutline,
+  eyeOffOutline,
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, IonContent, IonItem, IonInput, IonButton, IonIcon, IonLabel, IonList, IonSpinner, IonBadge],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    IonContent,
+    IonItem,
+    IonInput,
+    IonButton,
+    IonIcon,
+    IonLabel,
+    IonList,
+    IonSpinner,
+    IonBadge,
+  ],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -24,7 +53,7 @@ export class LoginComponent implements OnInit {
 
   loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]]
+    password: ['', [Validators.required]],
   });
 
   get credentials(): { email: string; password: string } {
@@ -41,7 +70,7 @@ export class LoginComponent implements OnInit {
       },
       set password(value: string) {
         controls.password.setValue(value);
-      }
+      },
     };
   }
   showPassword = false;
@@ -50,7 +79,12 @@ export class LoginComponent implements OnInit {
 
   constructor() {
     addIcons({
-      warningOutline, mailOutline, lockClosedOutline, arrowForwardOutline, eyeOutline, eyeOffOutline
+      warningOutline,
+      mailOutline,
+      lockClosedOutline,
+      arrowForwardOutline,
+      eyeOutline,
+      eyeOffOutline,
     });
   }
 
@@ -79,7 +113,7 @@ export class LoginComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
     this.cdr.detectChanges();
-    
+
     this.authService.login(this.loginForm.getRawValue()).subscribe({
       next: () => {
         this.isLoading = false;
@@ -91,12 +125,16 @@ export class LoginComponent implements OnInit {
         this.errorMessage = this.resolveLoginErrorMessage(err);
         console.error('Error en login:', err);
         this.cdr.detectChanges();
-      }
+      },
     });
   }
 
   private resolveLoginErrorMessage(err: any): string {
-    if (!this.networkService.isOnlineSnapshot || !err?.status || err.status === 0) {
+    if (
+      !this.networkService.isOnlineSnapshot ||
+      !err?.status ||
+      err.status === 0
+    ) {
       return 'Sin conexión o servidor inaccesible. Verificá tu red e intentá nuevamente.';
     }
     if (err.status === 429) {
@@ -105,6 +143,10 @@ export class LoginComponent implements OnInit {
     if (err.status === 401 || err.status === 403 || err.status === 400) {
       return 'Correo electrónico o contraseña incorrectos.';
     }
-    return err?.error?.message || err?.error?.error || 'No se pudo iniciar sesión. Intentá nuevamente.';
+    return (
+      err?.error?.message ||
+      err?.error?.error ||
+      'No se pudo iniciar sesión. Intentá nuevamente.'
+    );
   }
 }

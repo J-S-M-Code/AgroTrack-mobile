@@ -1,0 +1,24 @@
+:host { display: flex; flex-direction: column; height: 100%; }
+
+.form-body { padding: 14px 14px 36px; display: flex; flex-direction: column; gap: 14px; }
+.form-intro p, .map-helper { margin: 0 0 10px; font-size: .82rem; color: #475569; line-height: 1.4; }
+.form-intro p { margin-bottom: 0; }
+.form-intro strong { color: #1e293b; }
+
+.form-card { margin: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px rgba(15,23,42,.06); border: 1px solid #eef2f6; }
+.card-pad { padding: 16px; }
+.section-heading { margin: 0 0 10px; font-size: 1rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.section-heading ion-icon { color: var(--ion-color-primary); font-size: 1.15rem; }
+
+.clean-list { padding: 0; background: transparent; }
+.clean-list ion-item { --padding-start: 0; --inner-padding-end: 0; --background: transparent; }
+
+.draw-toolbar, .drawing-hints, .hint-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.draw-toolbar { margin-bottom: 10px; }
+.drawing-hints { justify-content: space-between; margin-bottom: 10px; padding: 6px 10px; border-radius: 8px; background: #f8fafc; font-size: .78rem; color: #334155; }
+
+.map-container { position: relative; height: clamp(390px, 56vh, 520px); border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
+.editor-map { width: 100%; height: 100%; z-index: 1; }
+.edit-tip { margin: 8px 0 0; font-size: .76rem; color: #0d8a5c; display: flex; align-items: center; gap: 5px; font-weight: 600; }
+
+.form-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }

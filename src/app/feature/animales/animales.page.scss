@@ -1,0 +1,40 @@
+:host { display: flex; flex-direction: column; height: 100%; }
+.filter-header-btn { position: relative; }
+.filter-badge { position: absolute; top: 4px; right: 2px; font-size: .65rem; border-radius: 99px; }
+.controls-toolbar { --background: #fff; --padding-start: 12px; --padding-end: 12px; border-bottom: 1px solid #e2e8f0; }
+.controls-wrapper, .animals-list, .modal-actions-footer { display: flex; flex-direction: column; gap: 8px; }
+.animals-searchbar { --background: var(--ion-color-light); --border-radius: 10px; --box-shadow: none; padding: 0; }
+.animals-segment { --background: var(--ion-color-light); border-radius: 10px; padding: 2px; }
+.animals-segment ion-segment-button {
+  --indicator-color: #fff; --color: #64748b; --color-checked: var(--ion-color-primary);
+  min-height: 34px; font-size: .78rem; font-weight: 600; text-transform: none;
+}
+.page-body { padding: 14px 14px 88px; }
+.animals-list { gap: 12px; }
+.farm-context-banner, .card-top-row, .meta-row, .metrics-row, .card-bottom-row, .filter-sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.filter-sheet-head { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 1.02rem; color: #1e293b; }
+.farm-context-banner { margin-bottom: 12px; font-size: .84rem; color: #475569; }
+.farm-context-info, .animal-title-group, .active-filters-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.results-count { font-size: .78rem; font-weight: 600; color: #64748b; background: #e2e8f0; padding: 2px 8px; border-radius: 99px; }
+.active-filters-row, .filter-modal-list { margin-bottom: 12px; }
+.clear-inline-btn { border: 0; background: 0; color: var(--ion-color-danger); font-size: .8rem; font-weight: 600; }
+.animal-card-content { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+.animal-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: #1e293b; }
+.internal-pill { padding: 2px 8px; border-radius: 6px; font-size: .72rem; font-weight: 700; background: #f1f5f9; color: #334155; }
+.pending-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; font-size: .7rem; font-weight: 600; background: #fef3c7; color: #b45309; }
+.card-chevron { color: #94a3b8; flex-shrink: 0; }
+.rfid-text { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: #475569; font-family: monospace; }
+.type-pill { padding: 3px 10px; border-radius: 99px; font-size: .75rem; font-weight: 600; background: #e6f4ea; color: #0d8a5c; }
+.metrics-row { padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: .82rem; color: #475569; }
+.metric-text { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #1e293b; }
+.race-text { font-size: .78rem; color: #64748b; }
+.lot-pill, .alert-pill, .collar-pill { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; font-weight: 600; padding: 4px 9px; border-radius: 8px; }
+.lot-pill { color: #0d8a5c; background: #f0fdf4; }
+.lot-pill.unassigned { color: #64748b; background: #f8fafc; }
+.collar-pill { color: #0284c7; background: #e0f2fe; }
+.alert-pill.danger { color: #b91c1c; background: #fee2e2; }
+.alert-pill.info { color: #1d4ed8; background: #dbeafe; }
+.alert-pill.ok { color: #166534; background: #dcfce7; }
+.filter-modal-list { border-radius: 12px; overflow: hidden; }
