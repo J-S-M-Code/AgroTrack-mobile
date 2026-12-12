@@ -11,6 +11,19 @@ export interface MapStatusUpdate {
   status: 'PROCESSING' | 'READY' | 'ERROR';
 }
 
+export interface TelemetryEvent {
+  collarId: string;
+  animalId?: string;
+  visualCaravan?: string;
+  farmId?: string;
+  lotId?: string;
+  lotName?: string;
+  latitude: number;
+  longitude: number;
+  timestamp: string;
+  outOfBounds: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -63,6 +76,12 @@ export class WebsocketService implements OnDestroy {
   watchTasks(farmId: string): Observable<any> {
     return this.rxStomp.watch(`/topic/farms/${farmId}/tasks`).pipe(
       map((message) => JSON.parse(message.body))
+    );
+  }
+
+  watchTelemetry(farmId: string): Observable<TelemetryEvent> {
+    return this.rxStomp.watch(`/topic/farms/${farmId}/telemetry`).pipe(
+      map((message) => JSON.parse(message.body) as TelemetryEvent)
     );
   }
 

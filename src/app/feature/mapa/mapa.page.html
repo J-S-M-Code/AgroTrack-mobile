@@ -307,8 +307,12 @@
           Asignar Tarea en este Lote
         </ion-button>
 
-        <!-- Aquí se redirigiría a la vista del lote específico (ej. app/lotes/:id) -->
-        <ion-button expand="block" class="ion-margin-top ion-margin-bottom" color="primary">
+        <ion-button
+          *ngIf="selectedLote?.id"
+          expand="block"
+          class="ion-margin-top ion-margin-bottom"
+          color="primary"
+          (click)="verDetallesCompletosLote(selectedLote.id)">
           Ver Detalles Completos
         </ion-button>
       </ion-content>

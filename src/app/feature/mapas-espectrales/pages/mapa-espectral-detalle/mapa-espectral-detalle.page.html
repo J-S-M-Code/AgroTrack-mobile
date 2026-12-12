@@ -1,0 +1,320 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/mapas-espectrales" text=""></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>{{ mapa ? ('Mapa ' + mapa.indexType) : 'Detalle del Mapa' }}</ion-title>
+
+    @if (mapa && canManageMap) {
+      <ion-buttons slot="end">
+        <ion-button (click)="abrirMenuAcciones()" aria-label="Opciones del mapa">
+          <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent">
+    </ion-refresher-content>
+  </ion-refresher>
+
+  @if (isLoading) {
+    <div class="state-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando información del mapa espectral...</p>
+    </div>
+  } @else if (errorMessage) {
+    <div class="state-box">
+      <div class="state-icon-circle danger">
+        <ion-icon name="warning-outline"></ion-icon>
+      </div>
+      <h3>No disponible</h3>
+      <p>{{ errorMessage }}</p>
+      <ion-button fill="outline" color="primary" (click)="cargarTodo()">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Reintentar
+      </ion-button>
+    </div>
+  } @else if (mapa) {
+    <div class="detail-body">
+      <ion-card class="section-card">
+        <ion-card-content class="card-pad">
+          <div class="hero-header">
+            <div>
+              <h2 class="map-title">{{ getDescripcionIndice(mapa.indexType) }}</h2>
+              <p class="farm-sub">Finca: <strong>{{ fincaNombre }}</strong></p>
+            </div>
+            <span
+              class="state-pill"
+              [class.st-ready]="mapa.mapStatus === 'READY'"
+              [class.st-proc]="mapa.mapStatus === 'PROCESSING' || mapa.mapStatus === 'PENDING'"
+              [class.st-err]="mapa.mapStatus === 'ERROR'">
+              {{ traducirEstado(mapa.mapStatus) }}
+            </span>
+          </div>
+
+          <div class="badges-row">
+            <span class="info-chip">{{ mapa.indexType }}</span>
+            @if (mapa.isPendingSync) {
+              <span class="info-chip chip-pending">
+                <ion-icon name="cloud-upload-outline"></ion-icon>
+                Pendiente de sincronización
+              </span>
+            }
+          </div>
+
+          @if (mapa.mapStatus === 'PROCESSING' || mapa.mapStatus === 'PENDING') {
+            <div class="proc-bar">
+              <ion-progress-bar type="indeterminate" color="primary"></ion-progress-bar>
+              <small>Procesando archivo espectral en segundo plano...</small>
+            </div>
+          }
+
+          @if (mapa.mapStatus === 'ERROR' && canManageMap) {
+            <ion-button
+              expand="block"
+              color="primary"
+              fill="outline"
+              class="retry-btn"
+              [disabled]="reintentando"
+              (click)="reintentarProcesamiento()">
+              <ion-icon slot="start" name="refresh-outline"></ion-icon>
+              Reintentar Procesamiento
+            </ion-button>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="section-card">
+        <ion-card-content class="card-pad">
+          <h3 class="card-section-title">
+            <ion-icon name="information-circle-outline"></ion-icon>
+            Metadatos del Vuelo
+          </h3>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Fecha de Vuelo</span>
+              <strong>{{ mapa.flightDate | date:'dd/MM/yyyy HH:mm' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Nubosidad</span>
+              <strong>{{ mapa.cloudCoverPercentage ?? 0 }}%</strong>
+            </div>
+            <div class="kv-row">
+              <span>Resolución GSD</span>
+              <strong>{{ mapa.resolutionGSD ? (mapa.resolutionGSD + ' cm/px') : 'No definida' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Valor Medio</span>
+              <strong>{{ mapa.meanIndexValue !== null && mapa.meanIndexValue !== undefined ? (mapa.meanIndexValue | number:'1.2-2') : 'No calculado' }}</strong>
+            </div>
+            <div class="kv-row">
+              <span>Descripción</span>
+              <strong>{{ mapa.description || 'Sin descripción' }}</strong>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card class="section-card">
+        <ion-card-content class="card-pad">
+          <div class="vis-head">
+            <h3 class="card-section-title" style="margin: 0;">
+              <ion-icon name="map-outline"></ion-icon>
+              Visualizador Satelital
+            </h3>
+            @if (mapa.mapStatus === 'READY' && mapa.tilesBaseUrl) {
+              <ion-button size="small" fill="outline" color="primary" (click)="toggleCapaEspectral()">
+                <ion-icon slot="start" [name]="capaVisible ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+                {{ capaVisible ? 'Ocultar' : 'Mostrar' }}
+              </ion-button>
+            }
+          </div>
+
+          <div class="map-box">
+            <div id="mapa-espectral-detalle" class="detail-map"></div>
+            @if (mapa.mapStatus !== 'READY') {
+              <div class="map-status-note">
+                El mosaico de tiles estará visible cuando el procesamiento finalice (<strong>{{ traducirEstado(mapa.mapStatus) }}</strong>).
+              </div>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+  }
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isMenuAccionesOpen"
+    (didDismiss)="onMenuAccionesDismiss()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      @if (mapa) {
+        <div class="act-sheet">
+          <div class="act-header">
+            Mapa <strong>{{ mapa.indexType }}</strong> · {{ mapa.flightDate | date:'dd/MM/yyyy' }}
+          </div>
+
+          <div class="act-list">
+            <button type="button" class="act-btn" (click)="ejecutarAccionMenu('editar')">
+              <span class="act-ico green"><ion-icon name="create-outline"></ion-icon></span>
+              <span class="act-txt">
+                <strong>Editar Metadatos</strong>
+                <small>Nubosidad, resolución GSD, valor medio y descripción</small>
+              </span>
+              <ion-icon class="act-arr" name="chevron-forward-outline"></ion-icon>
+            </button>
+
+            @if (mapa.mapStatus === 'ERROR') {
+              <button type="button" class="act-btn" (click)="ejecutarAccionMenu('reintentar')">
+                <span class="act-ico blue"><ion-icon name="refresh-outline"></ion-icon></span>
+                <span class="act-txt">
+                  <strong>Reintentar Procesamiento</strong>
+                  <small>Volver a encolar conversión de tiles en el servidor</small>
+                </span>
+                <ion-icon class="act-arr" name="chevron-forward-outline"></ion-icon>
+              </button>
+            }
+
+            <button type="button" class="act-btn danger" (click)="ejecutarAccionMenu('eliminar')">
+              <span class="act-ico red"><ion-icon name="trash-outline"></ion-icon></span>
+              <span class="act-txt">
+                <strong>Eliminar Mapa</strong>
+                <small>Quitar registro y archivos generados del vuelo</small>
+              </span>
+              <ion-icon class="act-arr" name="chevron-forward-outline"></ion-icon>
+            </button>
+          </div>
+
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            shape="round"
+            class="act-cancel"
+            (click)="cerrarMenuAcciones()">
+            <ion-icon slot="start" name="close"></ion-icon>
+            Cancelar
+          </ion-button>
+        </div>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isEditarModalOpen"
+    (didDismiss)="cerrarModalEditar()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="act-sheet">
+        <div class="sheet-head">
+          <strong>Editar Metadatos</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" [disabled]="guardandoEdicion" (click)="cerrarModalEditar()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
+
+        @if (editErrorMessage) {
+          <div class="error-banner">{{ editErrorMessage }}</div>
+        }
+
+        <form [formGroup]="editForm" (ngSubmit)="guardarEdicion()">
+          <ion-list class="modal-form-list" lines="full">
+            <ion-item>
+              <ion-textarea
+                label="Descripción"
+                labelPlacement="stacked"
+                placeholder="Ej: Vuelo sector norte"
+                [rows]="2"
+                formControlName="description">
+              </ion-textarea>
+            </ion-item>
+            <ion-item>
+              <ion-input
+                label="Nubosidad (%)"
+                labelPlacement="stacked"
+                type="number"
+                formControlName="cloudCoverPercentage">
+              </ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input
+                label="Resolución GSD (cm/px)"
+                labelPlacement="stacked"
+                type="number"
+                formControlName="resolutionGSD">
+              </ion-input>
+            </ion-item>
+            <ion-item lines="none">
+              <ion-input
+                label="Valor Medio"
+                labelPlacement="stacked"
+                type="number"
+                formControlName="meanIndexValue">
+              </ion-input>
+            </ion-item>
+          </ion-list>
+
+          <div class="modal-footer-btns">
+            <ion-button expand="block" color="primary" type="submit" [disabled]="guardandoEdicion">
+              @if (guardandoEdicion) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+              }
+              Guardar Cambios
+            </ion-button>
+            <ion-button expand="block" fill="outline" color="danger" type="button" [disabled]="guardandoEdicion" (click)="cerrarModalEditar()">
+              Cancelar
+            </ion-button>
+          </div>
+        </form>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal
+    style="--height: auto;"
+    [isOpen]="isEliminarModalOpen"
+    (didDismiss)="cerrarModalEliminar()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="act-sheet">
+        <div class="sheet-head">
+          <strong class="danger-title">Eliminar Mapa Espectral</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" [disabled]="eliminando" (click)="cerrarModalEliminar()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
+
+        <p class="modal-desc">
+          ¿Confirmas eliminar el mapa <strong>{{ mapa?.indexType }}</strong>? Esta acción removerá los archivos procesados y no se puede deshacer.
+        </p>
+
+        @if (deleteErrorMessage) {
+          <div class="error-banner">{{ deleteErrorMessage }}</div>
+        }
+
+        <div class="modal-footer-btns">
+          <ion-button expand="block" color="danger" [disabled]="eliminando" (click)="confirmarEliminacion()">
+            @if (eliminando) {
+              <ion-spinner name="crescent" slot="start"></ion-spinner>
+            }
+            Confirmar Eliminación
+          </ion-button>
+          <ion-button expand="block" fill="outline" color="medium" [disabled]="eliminando" (click)="cerrarModalEliminar()">
+            Cancelar
+          </ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

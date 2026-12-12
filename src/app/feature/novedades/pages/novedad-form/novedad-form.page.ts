@@ -139,6 +139,7 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
   // Preselección opcional por query params
   private preselectedLotId = '';
   private preselectedCropId = '';
+  private preselectedAnimalId = '';
 
   // Campos del formulario
   titulo = '';
@@ -198,6 +199,7 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
     this.fechaHora = this.obtenerFechaHoraLocalActual();
     this.preselectedLotId = this.route.snapshot.queryParamMap.get('lotId') || '';
     this.preselectedCropId = this.route.snapshot.queryParamMap.get('cropId') || '';
+    this.preselectedAnimalId = this.route.snapshot.queryParamMap.get('animalId') || '';
 
     this.authorId = await this.authService.getUserId();
 
@@ -296,6 +298,12 @@ export class NovedadFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
           // Aplicar preselección por query param si existe
           if (
+            this.preselectedAnimalId &&
+            this.tiposEntidadDisponibles.includes('Animal')
+          ) {
+            this.tipoEntidadSeleccionada = 'Animal';
+            this.entidadIdSeleccionada = this.preselectedAnimalId;
+          } else if (
             this.preselectedCropId &&
             this.tiposEntidadDisponibles.includes('Cultivo')
           ) {

@@ -184,7 +184,7 @@ export class AlertService {
         tipo: 'Animal',
         id: alert.relatedAnimalId,
         nombre: 'Animal Asociado',
-        ruta: '/novedades',
+        ruta: `/animales/${alert.relatedAnimalId}`,
       });
     }
 

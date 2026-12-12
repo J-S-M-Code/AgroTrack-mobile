@@ -23,7 +23,7 @@
           <!-- Visible Solo si hay Finca Seleccionada -->
           <ng-container *ngIf="contextService.isFarmContext$ | async">
             <ng-container *ngIf="(contextService.userRole$ | async) !== 'WORKER' && (contextService.userRole$ | async) !== 'APPLICATOR'">
-              <ion-item button>
+              <ion-item button routerLink="/lotes" routerDirection="root">
                 <ion-icon slot="start" name="grid-outline"></ion-icon>
                 <ion-label>Lotes</ion-label>
               </ion-item>
@@ -35,7 +35,7 @@
             </ion-item>
 
             <ng-container *ngIf="(contextService.userRole$ | async) === 'OWNER' || (contextService.userRole$ | async) === 'FOREMAN' || (contextService.userRole$ | async) === 'APPLICATOR' || (contextService.userRole$ | async) === 'AGRONOMIST'">
-              <ion-item button>
+              <ion-item button routerLink="/mapas-espectrales" routerDirection="root">
                 <ion-icon slot="start" name="layers-outline"></ion-icon>
                 <ion-label>Mapas Espectrales</ion-label>
               </ion-item>
@@ -65,7 +65,7 @@
             </ng-container>
 
             <ng-container *ngIf="(contextService.userRole$ | async) !== 'WORKER' && (contextService.userRole$ | async) !== 'APPLICATOR' && (contextService.userRole$ | async) !== 'AGRONOMIST'">
-              <ion-item button>
+              <ion-item button routerLink="/animales" routerDirection="root">
                 <ion-icon slot="start" name="paw-outline"></ion-icon>
                 <ion-label>Animales</ion-label>
               </ion-item>
@@ -149,11 +149,11 @@
           <ion-button
             size="small"
             color="primary"
-            [disabled]="!(networkService.isOnline$ | async) || (syncService.isSyncing$ | async) || !(syncService.pendingCount$ | async)"
+            [disabled]="!!(syncService.isSyncing$ | async) || ((networkService.isOnline$ | async) && !(syncService.pendingCount$ | async))"
             (click)="sincronizarAhora()"
           >
             <ion-icon name="sync-outline" slot="start"></ion-icon>
-            Sincronizar
+            {{ (networkService.isOnline$ | async) ? 'Sincronizar' : 'Reconectar' }}
           </ion-button>
         </div>
 
