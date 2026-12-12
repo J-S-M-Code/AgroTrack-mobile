@@ -48,6 +48,10 @@
 .state-flowering { background: #fef3c7; color: #b45309; }
 .state-maturity { background: #ffedd5; color: #c2410c; }
 .state-harvested { background: #e2e8f0; color: #334155; }
+.state-active { background: #dcfce7; color: #166534; }
+.state-inactive { background: #fee2e2; color: #b91c1c; }
+.agro-card { margin: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px rgba(15,23,42,.06); border: 1px solid #eef2f6; }
+.lot-dot { width: 13px; height: 13px; border-radius: 4px; border: 2px solid; flex-shrink: 0; }
 
 .state-box { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 42px 20px; color: #64748b; }
 .state-box h3 { margin: 0 0 6px; font-size: 1.06rem; font-weight: 700; color: #1e293b; }
@@ -218,4 +222,100 @@
 .mfoot {
   display: flex; justify-content: flex-end; gap: 8px;
   padding: 10px 14px 14px; border-top: 1px solid #f1f5f9;
+}
+
+/* Shared Detail 3-Dot Action Sheet Modal */
+.agro-act-sheet {
+  padding: 18px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+}
+.agro-act-header {
+  text-align: center; font-size: .92rem; color: #64748b;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9;
+}
+.agro-act-header strong { color: #1e293b; }
+.agro-act-list { display: flex; flex-direction: column; gap: 8px; }
+.agro-act-btn {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 11px 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+  border-radius: 12px; text-align: left; color: #1e293b; cursor: pointer;
+  transition: transform .12s ease, background .12s ease;
+}
+.agro-act-btn:active { transform: scale(.985); background: #f1f5f9; }
+.agro-act-btn.danger {
+  background: #fee2e2; border: 1.5px solid #ef4444; color: #991b1b;
+}
+.agro-act-btn.danger:active { background: #fecaca; }
+.agro-act-ico {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; flex-shrink: 0;
+}
+.agro-act-ico.green { background: #dcfce7; color: #0d8a5c; }
+.agro-act-ico.amber { background: #fef3c7; color: #d97706; }
+.agro-act-ico.blue { background: #e0f2fe; color: #0284c7; }
+.agro-act-ico.red { background: #fecaca; color: #b91c1c; }
+.agro-act-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
+.agro-act-btn.danger .agro-act-txt small { color: #b91c1c; opacity: .85; }
+.agro-act-txt small { font-size: .75rem; color: #64748b; }
+.agro-act-arr { color: #94a3b8; }
+.agro-act-btn.danger .agro-act-arr { color: #dc2626; }
+.agro-act-cancel { margin: 12px 0 0; --border-width: 1.5px; --background: #fff; font-weight: 600; }
+.scrollable-list { max-height: 360px; overflow-y: auto; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+.toggle-more-btn { margin-top: 6px; font-weight: 600; }
+
+/* Popover Bubbles (Header Profile & Notifications) */
+ion-popover.profile-bubble-popover { --width: 240px; --box-shadow: 0 12px 28px rgba(15, 23, 42, .18); --backdrop-opacity: 0.15; }
+ion-popover.notif-bubble-popover { --width: min(330px, 92vw); --box-shadow: 0 12px 28px rgba(15, 23, 42, .18); --backdrop-opacity: 0.15; }
+ion-popover.profile-bubble-popover::part(content), ion-popover.notif-bubble-popover::part(content) { border-radius: 14px; overflow: hidden; }
+.bubble-card { background: #fff; color: #1e293b; }
+.bubble-head, .bubble-notif-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bubble-head { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: .92rem; }
+.bubble-link-btn { border: 0; background: 0; color: #0d8a5c; font-size: .78rem; font-weight: 600; padding: 0; }
+.bubble-profile-head { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 2px; }
+.bubble-profile-head strong { font-size: .92rem; color: #1e293b; }
+.bubble-profile-head small { font-size: .75rem; color: #64748b; }
+.bubble-menu-list { padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.bubble-menu-item {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: #1e293b;
+  font-size: .88rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.bubble-menu-item:active { background: #f1f5f9; }
+.bubble-menu-item ion-icon { font-size: 1.15rem; }
+.bubble-menu-item .ico-green { color: #0d8a5c; }
+.bubble-menu-item .ico-blue { color: #0284c7; }
+.bubble-menu-item.danger { color: #dc2626; }
+.bubble-menu-item.danger:active { background: #fee2e2; }
+.bubble-divider { height: 1px; background: #f1f5f9; margin: 4px 6px; }
+.notif-body { max-height: 55vh; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bubble-empty { text-align: center; padding: 18px 10px; color: #64748b; font-size: .82rem; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bubble-empty ion-icon { font-size: 2rem; }
+.bubble-empty p { margin: 0; }
+.bubble-notif-item {
+  width: 100%; text-align: left; padding: 10px; border-radius: 10px;
+  border: 1px solid #e2e8f0; background: #f8fafc; display: flex; flex-direction: column; gap: 4px;
+}
+.bubble-notif-item:active { background: #f1f5f9; }
+.bubble-farm-tag { font-size: .7rem; font-weight: 700; color: #0d8a5c; background: #e6f4ea; padding: 2px 7px; border-radius: 99px; }
+.bubble-prio-tag { font-size: .68rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #e2e8f0; color: #475569; }
+.bubble-prio-tag.high, .bubble-prio-tag.critical { background: #fee2e2; color: #b91c1c; }
+.bubble-prio-tag.medium { background: #fef3c7; color: #b45309; }
+.bubble-notif-title { font-size: .84rem; color: #1e293b; }
+.bubble-notif-sub { font-size: .74rem; color: #64748b; }
+
+/* Modo Alto Contraste en Campo (PreferencesService -> body.high-contrast-mode) */
+body.high-contrast-mode {
+  --ion-color-primary: #065f46;
+  --ion-color-medium: #334155;
+  ion-card, .agro-card, .section-card, .form-card {
+    border: 2px solid #0f172a !important;
+    box-shadow: none !important;
+  }
+  ion-content { --background: #ffffff; }
+  .kv-row, .farm-sub, p, small { color: #0f172a !important; }
+  .state-pill, .type-pill, .info-chip, .lot-pill, .alert-pill {
+    border: 1.5px solid currentColor;
+    font-weight: 700;
+  }
 }

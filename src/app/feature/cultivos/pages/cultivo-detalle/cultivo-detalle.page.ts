@@ -75,6 +75,7 @@ import {
 } from '../../../../core/models/cultivo.model';
 import { Lot } from '../../../../core/models/lot.model';
 import { SpectralMap } from '../../../../core/models/spectral-map.model';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-cultivo-detalle',
@@ -108,6 +109,7 @@ import { SpectralMap } from '../../../../core/models/spectral-map.model';
     IonTextarea,
     IonRadioGroup,
     IonRadio,
+    AreaUnitPipe,
   ],
 })
 export class CultivoDetallePage
@@ -559,10 +561,23 @@ export class CultivoDetallePage
 
   aplicarFiltroEventos(tipo: 'Todos' | 'Alerta' | 'Tarea' | 'Comentario') {
     this.filtroEventos = tipo;
+    this.mostrarTodosEventos = false;
     const historial = this.cultivo?.historial || [];
     this.eventosFiltrados =
       tipo === 'Todos' ? historial : historial.filter((ev) => ev.tipo === tipo);
     this.cdr.detectChanges();
+  }
+
+  mostrarTodosEventos = false;
+
+  get eventosVisibles(): EventoCampo[] {
+    return this.mostrarTodosEventos
+      ? this.eventosFiltrados
+      : this.eventosFiltrados.slice(0, 3);
+  }
+
+  toggleMostrarTodosEventos() {
+    this.mostrarTodosEventos = !this.mostrarTodosEventos;
   }
 
   getIconoEvento(tipo: string): string {

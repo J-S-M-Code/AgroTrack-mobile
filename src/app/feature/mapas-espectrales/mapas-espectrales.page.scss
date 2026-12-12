@@ -1,0 +1,31 @@
+:host { display: flex; flex-direction: column; height: 100%; }
+.filter-header-btn { position: relative; }
+.filter-badge { position: absolute; top: 4px; right: 2px; font-size: .65rem; border-radius: 99px; }
+.controls-toolbar { --background: #fff; --padding-start: 12px; --padding-end: 12px; border-bottom: 1px solid #e2e8f0; }
+.controls-wrapper, .maps-list, .modal-actions-footer { display: flex; flex-direction: column; gap: 8px; }
+.maps-searchbar { --background: var(--ion-color-light); --border-radius: 10px; --box-shadow: none; padding: 0; }
+.index-chips-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.idx-chip { border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; padding: 5px 12px; border-radius: 99px; font-size: .76rem; font-weight: 600; white-space: nowrap; }
+.idx-chip.active { background: #0d8a5c; color: #fff; border-color: #0d8a5c; }
+.page-body { padding: 14px 14px 36px; }
+.maps-list { gap: 12px; }
+.farm-context-banner, .card-top-row, .meta-row, .metrics-row, .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.farm-context-banner { margin-bottom: 12px; font-size: .84rem; color: #475569; }
+.farm-context-info, .title-group, .active-filters-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.results-count { font-size: .78rem; font-weight: 600; color: #64748b; background: #e2e8f0; padding: 2px 8px; border-radius: 99px; }
+.active-filters-row, .filter-modal-list { margin-bottom: 12px; }
+.clear-inline-btn { border: 0; background: 0; color: var(--ion-color-danger); font-size: .8rem; font-weight: 600; }
+.map-card { margin: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px rgba(15,23,42,.06); border: 1px solid #eef2f6; }
+.map-card-content { padding: 15px; display: flex; flex-direction: column; gap: 9px; }
+.index-badge { padding: 3px 10px; border-radius: 8px; font-size: .8rem; font-weight: 700; background: #0d8a5c; color: #fff; }
+.index-sub { font-size: .84rem; font-weight: 600; color: #1e293b; }
+.pending-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; font-size: .7rem; font-weight: 600; background: #fef3c7; color: #b45309; }
+.card-chevron { color: #94a3b8; flex-shrink: 0; }
+.map-desc { margin: 0; font-size: .84rem; color: #475569; }
+.meta-item, .metric-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: #64748b; }
+.st-ready { background: #dcfce7; color: #166534; }
+.st-proc { background: #fef3c7; color: #b45309; }
+.st-err { background: #fee2e2; color: #b91c1c; }
+.sheet-wrap { padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: #fff; }
+.sheet-head { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; font-size: 1.02rem; color: #1e293b; }
+.filter-modal-list { border-radius: 12px; overflow: hidden; }

@@ -8,7 +8,11 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   Observable,
@@ -43,6 +47,7 @@ import {
   IonSelectOption,
   IonButton,
   IonIcon,
+  IonNote,
   IonSpinner,
   ToastController,
   ViewDidEnter,
@@ -83,6 +88,7 @@ import {
 } from '../../../../core/models/tarea.model';
 import { Lot } from '../../../../core/models/lot.model';
 import { User } from '../../../../core/models/user.model';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 interface FotoTareaAdjunta {
   blob: Blob;
@@ -98,7 +104,8 @@ interface FotoTareaAdjunta {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
+    ReactiveFormsModule,
+    AreaUnitPipe,
     IonHeader,
     IonToolbar,
     IonButtons,
@@ -116,6 +123,7 @@ interface FotoTareaAdjunta {
     IonSelectOption,
     IonButton,
     IonIcon,
+    IonNote,
     IonSpinner,
   ],
 })
@@ -124,6 +132,7 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private fb = inject(FormBuilder);
   private taskService = inject(TaskService);
   private networkService = inject(NetworkService);
   private syncService = inject(SyncService);
@@ -148,14 +157,21 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
   private preselectedLotId = '';
 
-  // Campos del formulario
-  titulo = '';
-  accionType: AccionType = 'MAINTENANCE';
-  priority: TaskPriority = 'MEDIUM';
-  fechaVencimiento = '';
-  loteIdSeleccionado = '';
-  personalIdSeleccionado = '';
-  descripcion = '';
+  // Formulario reactivo (ReactiveFormsModule)
+  tareaForm = this.fb.nonNullable.group({
+    titulo: ['', [Validators.required, Validators.minLength(3)]],
+    accionType: ['MAINTENANCE' as AccionType, Validators.required],
+    priority: ['MEDIUM' as TaskPriority, Validators.required],
+    fechaVencimiento: ['', Validators.required],
+    loteIdSeleccionado: [''],
+    personalIdSeleccionado: ['', Validators.required],
+    descripcion: [''],
+  });
+
+  isInvalid(ctrlName: keyof typeof this.tareaForm.controls): boolean {
+    const ctrl = this.tareaForm.controls[ctrlName];
+    return !!(ctrl && ctrl.invalid && ctrl.touched);
+  }
 
   accionesOpciones = ACCION_TYPE_OPTIONS;
   prioridadesOpciones = TASK_PRIORITY_OPTIONS;
@@ -200,12 +216,14 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
   }
 
   ngOnInit() {
-    this.fechaVencimiento = this.obtenerFechaManana();
     this.preselectedLotId =
       this.route.snapshot.queryParamMap.get('lotId') || '';
 
     // El responsable NO se autoselecciona: se exige selección manual
-    this.personalIdSeleccionado = '';
+    this.tareaForm.patchValue({
+      fechaVencimiento: this.obtenerFechaManana(),
+      personalIdSeleccionado: '',
+    });
 
     this.userService
       .getCurrentUser()
@@ -302,7 +320,9 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
             this.preselectedLotId &&
             lots.some((l) => String(l.id) === String(this.preselectedLotId))
           ) {
-            this.loteIdSeleccionado = this.preselectedLotId;
+            this.tareaForm.patchValue({
+              loteIdSeleccionado: this.preselectedLotId,
+            });
           }
 
           this.isLoadingData = false;
@@ -417,9 +437,10 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
       this.loteBaseLayer = undefined;
     }
 
-    if (this.loteIdSeleccionado) {
+    const selectedLotId = this.tareaForm.controls.loteIdSeleccionado.value;
+    if (selectedLotId) {
       const lote = this.lotesDisponibles.find(
-        (l) => String(l.id) === String(this.loteIdSeleccionado)
+        (l) => String(l.id) === String(selectedLotId)
       );
       if (lote?.polygon && lote.polygon.length >= 3) {
         this.loteBaseLayer = L.polygon(lote.polygon, {
@@ -522,7 +543,9 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
 
       const loteDetectado = this.detectarLotePorPunto(lat, lng);
       if (loteDetectado) {
-        this.loteIdSeleccionado = String(loteDetectado.id);
+        this.tareaForm.patchValue({
+          loteIdSeleccionado: String(loteDetectado.id),
+        });
         this.gpsMensaje = `GPS fijado dentro de "${loteDetectado.name}".`;
         this.actualizarMapaSegunLote();
       } else {
@@ -707,24 +730,34 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
     if (this.isSubmitting) return;
     this.formError = '';
 
-    const tituloLimpio = this.titulo.trim();
-    const descLimpia = this.descripcion ? this.descripcion.trim() : '';
-
-    if (!tituloLimpio) {
-      this.formError = 'El título de la tarea es obligatorio.';
+    if (this.tareaForm.invalid) {
+      this.tareaForm.markAllAsTouched();
+      this.formError = 'Revisa los campos obligatorios marcados en el formulario.';
+      this.cdr.detectChanges();
       return;
     }
-    if (!this.fechaVencimiento) {
-      this.formError = 'Selecciona una fecha límite de ejecución.';
+
+    const {
+      titulo,
+      accionType,
+      priority,
+      fechaVencimiento,
+      loteIdSeleccionado,
+      personalIdSeleccionado,
+      descripcion,
+    } = this.tareaForm.getRawValue();
+
+    const tituloLimpio = titulo.trim();
+    const descLimpia = descripcion ? descripcion.trim() : '';
+
+    if (tituloLimpio.length < 3) {
+      this.tareaForm.controls.titulo.setErrors({ minlength: true });
+      this.tareaForm.controls.titulo.markAsTouched();
+      this.formError = 'El título debe tener al menos 3 caracteres.';
       return;
     }
     if (!this.farmId) {
       this.formError = 'No hay una finca activa seleccionada.';
-      return;
-    }
-
-    if (!this.personalIdSeleccionado) {
-      this.formError = 'Debes seleccionar obligatoriamente al integrante responsable de la tarea.';
       return;
     }
 
@@ -745,13 +778,13 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
       .slice(0, 19);
 
     const assignedUser = this.personalDisponible.find(
-      (u) => String(u.id) === String(this.personalIdSeleccionado)
+      (u) => String(u.id) === String(personalIdSeleccionado)
     );
     const assignedName = assignedUser
       ? `${assignedUser.name}${assignedUser.lastName ? ' ' + assignedUser.lastName : ''}`.trim()
       : '';
     const lotObj = this.lotesDisponibles.find(
-      (l) => String(l.id) === String(this.loteIdSeleccionado)
+      (l) => String(l.id) === String(loteIdSeleccionado)
     );
     const lotName = lotObj?.name || '';
 
@@ -805,14 +838,14 @@ export class TareaFormPage implements OnInit, OnDestroy, ViewDidEnter {
         switchMap(({ uploadedPaths, attachments }) => {
           const dto = {
             title: tituloLimpio,
-            accionType: this.accionType,
+            accionType,
             taskStatus: 'CREATED',
-            dueDate: `${this.fechaVencimiento}T23:59:59`,
-            priority: this.priority,
+            dueDate: `${fechaVencimiento}T23:59:59`,
+            priority,
             creationDate: creationDateLocal,
             relatedFarmId: this.farmId,
-            relatedLotId: this.loteIdSeleccionado || null,
-            assignedId: this.personalIdSeleccionado,
+            relatedLotId: loteIdSeleccionado || null,
+            assignedId: personalIdSeleccionado,
             creatorName: this.creadorNombre,
             assignedName,
             lotName,

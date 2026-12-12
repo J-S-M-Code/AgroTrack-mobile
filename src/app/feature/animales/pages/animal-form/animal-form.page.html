@@ -1,0 +1,255 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="esEdicion ? '/animales/' + animalId : '/animales'"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion ? 'Editar Animal' : 'Registrar Animal' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (isLoadingData) {
+    <div class="state-box">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Preparando formulario ganadero...</p>
+    </div>
+  } @else {
+    <form [formGroup]="animalForm" (ngSubmit)="guardarAnimal()" class="form-body">
+      @if (fincaActiva) {
+        <div class="form-intro">
+          <p>
+            Establecimiento activo: <strong>{{ fincaActiva.name }}</strong>. Completa los datos de trazabilidad SENASA, perfil biológico y potrero asignado.
+          </p>
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div class="error-banner">{{ errorMessage }}</div>
+      }
+
+      <!-- 1. Identificación y Trazabilidad SENASA -->
+      <ion-card class="form-card">
+        <ion-card-content class="card-pad">
+          <h3 class="section-heading">
+            <ion-icon name="hardware-chip-outline"></ion-icon>
+            Identificación y Trazabilidad
+          </h3>
+
+          <ion-list class="clean-list" lines="full">
+            <ion-item>
+              <ion-input
+                label="Caravana Visual (Tarjeta) *"
+                labelPlacement="stacked"
+                placeholder="Ej: AR 032 12345678"
+                formControlName="visualCaravan">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Botón SENASA (RFID Interno) *"
+                labelPlacement="stacked"
+                placeholder="15 dígitos del chip electrónico"
+                formControlName="caravanSenasa">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Clave Ganadera (CUIG) *"
+                labelPlacement="stacked"
+                placeholder="Ej: AB123"
+                formControlName="livestockKey">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Nº RENSPA Actual *"
+                labelPlacement="stacked"
+                placeholder="Ej: 12.345.0.00123/00"
+                formControlName="numRENSPA">
+              </ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Caravana de Manejo Interno (Opcional)"
+                labelPlacement="stacked"
+                placeholder="Ej: M-01"
+                formControlName="internalManagementCaravan">
+              </ion-input>
+            </ion-item>
+
+            <ion-item lines="none">
+              <ion-select
+                label="Collar IoT de Monitoreo (Opcional)"
+                labelPlacement="stacked"
+                interface="popover"
+                formControlName="assignedCollarId">
+                <ion-select-option value="">Sin collar asignado</ion-select-option>
+                @if (collarEdicionFueraDeLista) {
+                  <ion-select-option [value]="collarActualEdicionId">
+                    {{ collarActualEdicionRfid }} (En uso actual)
+                  </ion-select-option>
+                }
+                @for (collar of collaresDisponibles; track collar.id) {
+                  <ion-select-option [value]="collar.id">
+                    {{ collar.rfid }} · {{ collar.modelo }} ({{ collar.bateria }}%)
+                  </ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- 2. Datos Biológicos -->
+      <ion-card class="form-card">
+        <ion-card-content class="card-pad">
+          <h3 class="section-heading">
+            <ion-icon name="fitness-outline"></ion-icon>
+            Datos Biológicos
+          </h3>
+
+          <ion-list class="clean-list" lines="full">
+            <ion-item>
+              <ion-select
+                label="Especie *"
+                labelPlacement="stacked"
+                interface="popover"
+                formControlName="species">
+                @for (esp of especiesOpciones; track esp.value) {
+                  <ion-select-option [value]="esp.value">{{ esp.label }}</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+
+            <ion-item>
+              <ion-input
+                label="Raza *"
+                labelPlacement="stacked"
+                placeholder="Ej: Aberdeen Angus, Braford..."
+                formControlName="race">
+              </ion-input>
+            </ion-item>
+
+            @if (mostrarRazasSugeridas) {
+              <div class="race-suggestions">
+                @for (raza of razasSugeridas; track raza) {
+                  <button
+                    type="button"
+                    class="race-chip"
+                    [class.active]="animalForm.controls.race.value === raza"
+                    (click)="seleccionarRazaSugerida(raza)">
+                    {{ raza }}
+                  </button>
+                }
+              </div>
+            }
+
+            <ion-item>
+              <ion-select
+                label="Sexo *"
+                labelPlacement="stacked"
+                interface="popover"
+                formControlName="sex">
+                @for (sx of sexosOpciones; track sx.value) {
+                  <ion-select-option [value]="sx.value">{{ sx.label }}</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+
+            <ion-item>
+              <ion-select
+                label="Categoría *"
+                labelPlacement="stacked"
+                interface="popover"
+                formControlName="category">
+                @for (cat of categoriasOpciones; track cat.value) {
+                  <ion-select-option [value]="cat.value">{{ cat.label }}</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+
+            <ion-item>
+              <div class="date-field">
+                <span class="date-label">Fecha de Nacimiento *</span>
+                <input type="date" class="native-date-input" formControlName="birthdate" />
+              </div>
+            </ion-item>
+
+            <ion-item lines="none">
+              <ion-input
+                type="number"
+                step="0.5"
+                label="Peso Registrado (kg) *"
+                labelPlacement="stacked"
+                placeholder="Ej: 180"
+                formControlName="currentWeight">
+              </ion-input>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- 3. Ubicación y Potrero Asignado -->
+      <ion-card class="form-card">
+        <ion-card-content class="card-pad">
+          <h3 class="section-heading">
+            <ion-icon name="location-outline"></ion-icon>
+            Potrero Ganadero Asignado
+          </h3>
+
+          @if (lotesDisponibles.length === 0) {
+            <div class="info-note">
+              Esta finca aún no tiene lotes aptos para ganadería activos. Crea un lote de pastoreo o manejo antes de asignar animales.
+            </div>
+          } @else {
+            <ion-list class="clean-list" lines="none">
+              <ion-item>
+                <ion-select
+                  label="Lote / Potrero *"
+                  labelPlacement="stacked"
+                  interface="popover"
+                  placeholder="Selecciona potrero de descarga"
+                  formControlName="assignedLotId">
+                  @for (lote of lotesDisponibles; track lote.id) {
+                    <ion-select-option [value]="lote.id">
+                      {{ lote.name }} ({{ lote.hectares | areaUnit }})
+                    </ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+            </ion-list>
+          }
+
+          <div class="map-container">
+            <div id="mapa-animal-form" class="editor-map"></div>
+            @if (!loteSeleccionado) {
+              <div class="map-empty-overlay">
+                <ion-icon name="map-outline"></ion-icon>
+                <span>Selecciona un potrero arriba para previsualizar su geocerca.</span>
+              </div>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <div class="form-actions">
+        <ion-button expand="block" color="primary" type="submit" [disabled]="guardando || lotesDisponibles.length === 0">
+          @if (guardando) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+          } @else {
+            <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+          }
+          {{ esEdicion ? 'Guardar Cambios' : 'Registrar Animal' }}
+        </ion-button>
+
+        <ion-button expand="block" fill="outline" color="danger" shape="round" type="button" [disabled]="guardando" (click)="cancelar()">
+          Cancelar
+        </ion-button>
+      </div>
+    </form>
+  }
+</ion-content>

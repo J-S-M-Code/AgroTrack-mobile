@@ -7,7 +7,7 @@ import {
   ViewChildren,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -53,7 +53,6 @@ interface ChecklistViewItem {
   selector: 'app-forgot-password',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     RouterLink,
     IonContent,
@@ -296,7 +295,11 @@ export class ForgotPasswordComponent implements OnDestroy {
 
   private applyOtpString(digits: string, startIndex: number): void {
     let lastFilled = startIndex;
-    for (let offset = 0; offset < digits.length && startIndex + offset < 6; offset++) {
+    for (
+      let offset = 0;
+      offset < digits.length && startIndex + offset < 6;
+      offset++
+    ) {
       const targetIndex = startIndex + offset;
       this.otpDigits[targetIndex] = digits[offset];
       const box = this.otpInputs?.get(targetIndex)?.nativeElement;
