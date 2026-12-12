@@ -8,7 +8,7 @@
     
     <ion-buttons slot="end">
       <!-- Icono de Notificaciones -->
-      <ion-button (click)="abrirModalNotificaciones()">
+      <ion-button (click)="abrirModalNotificaciones($event)" aria-label="Notificaciones">
         <ion-icon slot="icon-only" name="notifications-outline"></ion-icon>
         <ion-badge color="danger" class="notification-badge" *ngIf="(notificationService.totalUnreadCount$ | async) as unread">
           {{ unread }}
@@ -16,7 +16,7 @@
       </ion-button>
       
       <!-- Avatar de Perfil -->
-      <ion-button routerLink="/configuracion">
+      <ion-button (click)="abrirMenuPerfil($event)" aria-label="Menú de cuenta">
         <ion-avatar style="width: 32px; height: 32px; background: #fff; color: var(--ion-color-primary); display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%;">
           {{ usuarioNombre ? usuarioNombre.charAt(0).toUpperCase() : 'U' }}
         </ion-avatar>
@@ -60,8 +60,11 @@
       <ion-card-content>
         <div class="weather-box" *ngIf="finca.clima">
           <div class="weather-main">
-            <img [src]="finca.clima.iconoUrl" alt="clima" style="width: 40px; height: 40px;">
-            <span class="temperature">{{ finca.clima.temperatura }}°C</span>
+            <img [src]="finca.clima.iconoUrl" [alt]="finca.clima.condicion || 'clima'" style="width: 40px; height: 40px;">
+            <div>
+              <span class="temperature">{{ finca.clima.temperatura | tempUnit }}</span>
+              <div style="font-size: 0.78rem; color: var(--ion-color-medium);">{{ finca.clima.condicion }}</div>
+            </div>
           </div>
           <div class="weather-details">
             <p><ion-icon name="cloud-outline"></ion-icon> {{ finca.clima.viento }} km/h</p>
@@ -81,77 +84,96 @@
   </div>
 </ion-content>
 
-<!-- Modal Bottom-Sheet de Notificaciones y Tareas Pendientes -->
-<ion-modal 
-  [isOpen]="isNotificacionesModalOpen" 
+<!-- Burbuja Popover de Notificaciones -->
+<ion-popover
+  cssClass="notif-bubble-popover"
+  [isOpen]="isNotificacionesModalOpen"
+  [event]="notifPopoverEvent"
   (didDismiss)="cerrarModalNotificaciones()"
-  [initialBreakpoint]="0.75" 
-  [breakpoints]="[0, 0.5, 0.75, 1]"
-  handleBehavior="cycle"
+  side="bottom"
+  alignment="end"
 >
   <ng-template>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Notificaciones</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="cerrarModalNotificaciones()">
-            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding notifications-modal-content">
-      <div *ngIf="cargandoNotificaciones" class="loading-container">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Cargando tareas pendientes...</p>
+    <div class="bubble-card">
+      <div class="bubble-head">
+        <strong>Notificaciones</strong>
+        @if (tareasPendientes.length > 0) {
+          <button type="button" class="bubble-link-btn" (click)="marcarNotificacionesLeidas()">
+            Marcar vistas
+          </button>
+        }
       </div>
 
-      <div *ngIf="!cargandoNotificaciones && tareasPendientes.length === 0" class="empty-notifications">
-        <ion-icon name="checkmark-circle-outline" color="success" class="empty-icon"></ion-icon>
-        <h3>¡Estás al día!</h3>
-        <p>No tienes tareas pendientes ni avisos sin revisar.</p>
-      </div>
-
-      <div *ngIf="!cargandoNotificaciones && tareasPendientes.length > 0" class="notifications-list">
-        <div class="notifications-section-header">
-          <h4>Tareas asignadas pendientes ({{ tareasPendientes.length }})</h4>
-          <ion-button fill="clear" size="small" (click)="marcarNotificacionesLeidas()">
-            Marcar como vistas
-          </ion-button>
-        </div>
-
-        <ion-list lines="none">
-          <ion-item 
-            *ngFor="let tarea of tareasPendientes" 
-            button 
-            detail="true"
-            class="notification-item"
-            (click)="abrirTareaDesdeNotificacion(tarea)"
-          >
-            <div class="item-content">
-              <div class="item-top">
-                <span class="farm-badge">
-                  <ion-icon name="business-outline"></ion-icon>
-                  {{ obtenerNombreFinca(tarea) }}
-                </span>
-                <span class="priority-badge" [ngClass]="tarea.rawPriority.toLowerCase()">
-                  {{ tarea.prioridad }}
-                </span>
-                <span class="action-tag">{{ tarea.accionLabel }}</span>
+      <div class="bubble-body notif-body">
+        @if (cargandoNotificaciones) {
+          <div class="bubble-empty">
+            <ion-spinner name="crescent" color="primary"></ion-spinner>
+            <p>Cargando pendientes...</p>
+          </div>
+        } @else if (tareasPendientes.length === 0) {
+          <div class="bubble-empty">
+            <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+            <strong>¡Estás al día!</strong>
+            <p>No tienes tareas pendientes sin revisar.</p>
+          </div>
+        } @else {
+          @for (tarea of tareasPendientes; track tarea.id) {
+            <button type="button" class="bubble-notif-item" (click)="abrirTareaDesdeNotificacion(tarea)">
+              <div class="bubble-notif-meta">
+                <span class="bubble-farm-tag">{{ obtenerNombreFinca(tarea) }}</span>
+                <span class="bubble-prio-tag" [ngClass]="tarea.rawPriority.toLowerCase()">{{ tarea.prioridad }}</span>
               </div>
-              <h3 class="task-title">{{ tarea.titulo }}</h3>
-              <p class="task-meta">
-                <ion-icon name="location-outline"></ion-icon>
-                <span>{{ tarea.lote ? 'Lote: ' + tarea.lote : 'Área General de la Finca' }}</span>
-                <span *ngIf="tarea.fechaVencimiento" class="due-date">
-                  · Vence: {{ tarea.fechaVencimiento | date:'dd/MM/yyyy' }}
-                </span>
-              </p>
-            </div>
-          </ion-item>
-        </ion-list>
+              <strong class="bubble-notif-title">{{ tarea.titulo }}</strong>
+              <small class="bubble-notif-sub">
+                {{ tarea.lote ? 'Lote: ' + tarea.lote : 'Área General' }}
+                @if (tarea.fechaVencimiento) {
+                  · {{ tarea.fechaVencimiento | date:'dd/MM' }}
+                }
+              </small>
+            </button>
+          }
+        }
       </div>
-    </ion-content>
+    </div>
   </ng-template>
-</ion-modal>
+</ion-popover>
+
+<!-- Burbuja Popover de Cuenta (Avatar) -->
+<ion-popover
+  cssClass="profile-bubble-popover"
+  [isOpen]="isPerfilMenuOpen"
+  [event]="perfilPopoverEvent"
+  (didDismiss)="onMenuPerfilDismiss()"
+  side="bottom"
+  alignment="end"
+>
+  <ng-template>
+    <div class="bubble-card">
+      <div class="bubble-profile-head">
+        <strong>{{ usuarioNombreCompleto || usuarioNombre || 'Mi Cuenta' }}</strong>
+        @if (usuarioEmail) {
+          <small>{{ usuarioEmail }}</small>
+        }
+      </div>
+
+      <div class="bubble-menu-list">
+        <button type="button" class="bubble-menu-item" (click)="ejecutarAccionPerfil('perfil')">
+          <ion-icon name="person-outline" class="ico-green"></ion-icon>
+          <span>Mi Perfil</span>
+        </button>
+
+        <button type="button" class="bubble-menu-item" (click)="ejecutarAccionPerfil('preferencias')">
+          <ion-icon name="options-outline" class="ico-blue"></ion-icon>
+          <span>Preferencias</span>
+        </button>
+
+        <div class="bubble-divider"></div>
+
+        <button type="button" class="bubble-menu-item danger" (click)="ejecutarAccionPerfil('logout')">
+          <ion-icon name="log-out-outline"></ion-icon>
+          <span>Cerrar Sesión</span>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</ion-popover>

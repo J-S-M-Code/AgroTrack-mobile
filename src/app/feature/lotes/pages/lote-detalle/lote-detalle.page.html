@@ -85,7 +85,7 @@
           <div class="kv-list">
             <div class="kv-row">
               <span>Superficie</span>
-              <strong>{{ (lote.hectares ?? lote.area ?? 0) | number:'1.2-2' }} hectáreas</strong>
+              <strong>{{ (lote.hectares ?? lote.area ?? 0) | areaUnit }}</strong>
             </div>
             <div class="kv-row">
               <span>Tipo de Suelo</span>

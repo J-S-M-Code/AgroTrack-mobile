@@ -405,7 +405,7 @@
                 </div>
                 <div class="prop-item">
                   <span class="prop-label">Superficie</span>
-                  <span class="prop-val">{{ finca.surface ? finca.surface + ' ha' : '-' }}</span>
+                  <span class="prop-val">{{ finca.surface ? (finca.surface | areaUnit) : '-' }}</span>
                 </div>
               </div>
 

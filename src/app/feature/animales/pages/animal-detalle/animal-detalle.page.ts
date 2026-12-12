@@ -86,6 +86,7 @@ import {
   TelemetryEvent,
   WebsocketService,
 } from '../../../../core/services/websocket.service';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 export type FiltroNovedadAnimal = 'Todas' | 'Alerta' | 'Nota';
 
@@ -117,6 +118,7 @@ export type FiltroNovedadAnimal = 'Todas' | 'Alerta' | 'Nota';
     IonTextarea,
     IonSelect,
     IonSelectOption,
+    AreaUnitPipe,
   ],
 })
 export class AnimalDetallePage

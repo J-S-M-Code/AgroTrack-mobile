@@ -17,7 +17,7 @@
 .gps-status-chip.subzone { background: #fffbeb; color: #b45309; border-color: #fde68a; }
 .chip-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .chip-clear { border: 0; background: transparent; color: #b91c1c; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
-.preview-map-container { position: relative; height: 220px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+.preview-map-container { position: relative; height: clamp(360px, 50vh, 480px); border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
 .preview-map { width: 100%; height: 100%; z-index: 1; }
 .photo-helper { margin: 0 0 10px; font-size: 0.8rem; color: #64748b; line-height: 1.4; }
 .previews-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 12px; }

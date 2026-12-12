@@ -1,3 +1,11 @@
+export interface ClimaFinca {
+  temperatura: number;
+  condicion: string;
+  iconoUrl: string;
+  viento: number;
+  humedad: number;
+}
+
 export interface Finca {
   id: string;
   name: string;
@@ -9,7 +17,7 @@ export interface Finca {
   myRole?: string;
   createdAt?: string;
   updatedAt?: string;
-  clima?: any;
+  clima?: ClimaFinca;
   companyName?: string;
   cuit?: string;
   numberRENAPSA?: string;
