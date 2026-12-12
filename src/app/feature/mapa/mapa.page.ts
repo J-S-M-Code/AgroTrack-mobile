@@ -33,6 +33,7 @@ import { Finca } from '../../core/models/finca.model';
 import { Lot } from '../../core/models/lot.model';
 import { SpectralMap } from '../../core/models/spectral-map.model';
 import { Cultivo } from '../../core/models/cultivo.model';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-mapa',
@@ -45,7 +46,7 @@ import { Cultivo } from '../../core/models/cultivo.model';
     IonContent, IonFab, IonFabButton, IonIcon, IonFabList, 
     IonModal, IonButton, IonList, IonListHeader, IonItem, 
     IonLabel, IonRadioGroup, IonRadio, IonToggle, IonTextarea, 
-    IonInput, IonSelect, IonSelectOption, IonCheckbox
+    IonInput, IonSelect, IonSelectOption, IonCheckbox, AreaUnitPipe
   ]
 })
 export class MapaPage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy {

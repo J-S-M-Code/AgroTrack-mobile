@@ -54,6 +54,7 @@ import { CropService } from '../../core/services/crop.service';
 import { AnimalService } from '../../core/services/animal.service';
 import { ContextService } from '../../core/services/context.service';
 import { SyncService } from '../../core/services/sync.service';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 import { Finca } from '../../core/models/finca.model';
 import { Cultivo } from '../../core/models/cultivo.model';
 import { Animal } from '../../core/models/animal.model';
@@ -103,6 +104,7 @@ type LotSegment = 'Todos' | 'Activos' | 'Sin Finca';
     IonSelect,
     IonSelectOption,
     IonChip,
+    AreaUnitPipe,
   ],
 })
 export class LotesPage implements OnInit, ViewWillEnter, ViewWillLeave, OnDestroy {

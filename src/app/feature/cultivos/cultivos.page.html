@@ -135,7 +135,7 @@
                 <ion-icon name="location-outline"></ion-icon>
                 {{ c.lote || 'Sin lote asignado' }}
               </span>
-              <span class="surface-text">{{ c.hectareas | number:'1.0-2' }} ha</span>
+              <span class="surface-text">{{ c.hectareas | areaUnit }}</span>
             </div>
 
             <!-- Estado Fenológico -->
@@ -219,23 +219,20 @@
 
   <!-- Bottom Sheet: Filtros Avanzados (Lote y Estado Fenológico) -->
   <ion-modal
+    style="--height: auto;"
     [isOpen]="isFiltrosOpen"
     (didDismiss)="cerrarModalFiltros()"
-    [initialBreakpoint]="0.58"
-    [breakpoints]="[0, 0.58, 0.85]">
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]">
     <ng-template>
-      <ion-header class="ion-no-border">
-        <ion-toolbar>
-          <ion-title class="modal-title">Filtrar Cultivos</ion-title>
-          <ion-buttons slot="end">
-            <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
-              <ion-icon slot="icon-only" name="close"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
+      <div class="agro-act-sheet">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;">
+          <strong style="font-size: 1.02rem; color: #1e293b;">Filtrar Cultivos</strong>
+          <ion-button class="close-icon-btn" fill="clear" shape="round" (click)="cerrarModalFiltros()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close"></ion-icon>
+          </ion-button>
+        </div>
 
-      <ion-content class="ion-padding">
         <p class="modal-helper-text">
           Refina el listado combinando lote asignado y etapa fenológica actual.
         </p>
@@ -280,20 +277,21 @@
         </ion-list>
 
         <div class="modal-actions-footer">
+          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">
+            Ver Resultados ({{ filteredCultivos.length }})
+          </ion-button>
+
           <ion-button
             expand="block"
             fill="outline"
             color="danger"
+            shape="round"
             [disabled]="cantidadFiltrosActivos === 0"
             (click)="limpiarFiltrosAvanzados()">
             Limpiar Filtros
           </ion-button>
-
-          <ion-button expand="block" color="primary" (click)="cerrarModalFiltros()">
-            Ver Resultados ({{ filteredCultivos.length }})
-          </ion-button>
         </div>
-      </ion-content>
+      </div>
     </ng-template>
   </ion-modal>
 </ion-content>

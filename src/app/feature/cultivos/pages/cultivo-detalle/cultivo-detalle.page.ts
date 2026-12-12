@@ -75,6 +75,7 @@ import {
 } from '../../../../core/models/cultivo.model';
 import { Lot } from '../../../../core/models/lot.model';
 import { SpectralMap } from '../../../../core/models/spectral-map.model';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-cultivo-detalle',
@@ -108,6 +109,7 @@ import { SpectralMap } from '../../../../core/models/spectral-map.model';
     IonTextarea,
     IonRadioGroup,
     IonRadio,
+    AreaUnitPipe,
   ],
 })
 export class CultivoDetallePage

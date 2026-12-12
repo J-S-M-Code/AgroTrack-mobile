@@ -168,7 +168,7 @@
                 <div class="metrics-row">
                   <span class="metric-text">
                     <ion-icon name="resize-outline"></ion-icon>
-                    {{ (lote.hectares ?? lote.area ?? 0) | number:'1.2-2' }} ha
+                    {{ (lote.hectares ?? lote.area ?? 0) | areaUnit }}
                   </span>
                   @if (hasSoilMetric(lote.type)) {
                     <span class="soil-text">Suelo: {{ getSoilLabel(lote.soilType) }}</span>

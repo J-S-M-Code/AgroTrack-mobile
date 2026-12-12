@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   IonHeader,
@@ -67,6 +67,7 @@ import { CollarService } from '../../core/services/collar.service';
 import { User, UpdateProfileDto, UpdatePasswordDto } from '../../core/models/user.model';
 import { Finca } from '../../core/models/finca.model';
 import { Collar, CollarEstadoLabel } from '../../core/models/collar.model';
+import { AreaUnitPipe } from '../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-configuracion',
@@ -102,6 +103,7 @@ import { Collar, CollarEstadoLabel } from '../../core/models/collar.model';
     IonSelect,
     IonSelectOption,
     IonModal,
+    AreaUnitPipe,
   ],
 })
 export class ConfiguracionPage implements OnInit, OnDestroy {
@@ -115,6 +117,7 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
 
   pestanaActiva: 'perfil' | 'preferencias' | 'fincas' | 'collares' = 'perfil';
@@ -233,6 +236,21 @@ export class ConfiguracionPage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.sub.add(
+      this.route.queryParamMap.subscribe((params) => {
+        const tab = params.get('tab');
+        if (
+          tab === 'perfil' ||
+          tab === 'preferencias' ||
+          tab === 'fincas' ||
+          tab === 'collares'
+        ) {
+          this.pestanaActiva = tab;
+          this.cdr.detectChanges();
+        }
+      })
+    );
+
     this.cargarDatosUsuario();
     this.cargarAuditoriaPermisos();
     this.cargarFincasYCollares();

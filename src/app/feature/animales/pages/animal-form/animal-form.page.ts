@@ -65,6 +65,7 @@ import { Collar } from '../../../../core/models/collar.model';
 import { CollarService } from '../../../../core/services/collar.service';
 import { ContextService } from '../../../../core/services/context.service';
 import { LotService } from '../../../../core/services/lot.service';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 
 @Component({
   selector: 'app-animal-form',
@@ -90,6 +91,7 @@ import { LotService } from '../../../../core/services/lot.service';
     IonButton,
     IonIcon,
     IonSpinner,
+    AreaUnitPipe,
   ],
 })
 export class AnimalFormPage implements OnInit, OnDestroy, ViewDidEnter {

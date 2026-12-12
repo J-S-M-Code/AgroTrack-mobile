@@ -56,6 +56,7 @@ import { SpectralMapService } from '../../../../core/services/spectral-map.servi
 import { ContextService } from '../../../../core/services/context.service';
 import { NetworkService } from '../../../../core/services/network.service';
 import { SyncService } from '../../../../core/services/sync.service';
+import { AreaUnitPipe } from '../../../../shared/pipes/area-unit.pipe';
 import { environment } from '../../../../../environments/environment';
 import {
   LIVESTOCK_LOT_TYPES,
@@ -96,6 +97,7 @@ import { Finca } from '../../../../core/models/finca.model';
     IonItem,
     IonInput,
     IonTextarea,
+    AreaUnitPipe,
   ],
 })
 export class LoteDetallePage implements OnInit, ViewDidEnter, ViewWillLeave, OnDestroy {
