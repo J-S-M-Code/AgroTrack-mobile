@@ -5,6 +5,7 @@ import { Preferences } from '@capacitor/preferences';
 import { environment } from '../../../environments/environment';
 import { Collar, CollarEstadoLabel, CollarStateBackend } from '../models/collar.model';
 import { NetworkService } from './network.service';
+import { TelemetryEvent } from './websocket.service';
 
 const COLLARS_CACHE_PREFIX = 'agrotrack_collars_';
 
@@ -101,6 +102,20 @@ export class CollarService {
       `${this.apiUrl}/collars/${encodeURIComponent(id)}?farmId=${encodeURIComponent(farmId)}`,
       { body: { reason } }
     );
+  }
+
+  getLatestGpsPosition(
+    collarId: string,
+    farmId: string
+  ): Observable<TelemetryEvent | null> {
+    if (!collarId || !farmId || !this.network.isOnlineSnapshot) {
+      return of(null);
+    }
+    return this.http
+      .get<TelemetryEvent | null>(
+        `${this.apiUrl}/collars/${encodeURIComponent(collarId)}/gps/latest?farmId=${encodeURIComponent(farmId)}`
+      )
+      .pipe(catchError(() => of(null)));
   }
 
   private toBackendState(estado?: CollarEstadoLabel): CollarStateBackend {

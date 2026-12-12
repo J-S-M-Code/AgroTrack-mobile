@@ -9,7 +9,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const networkService = inject(NetworkService);
 
   const sendWithTimeout = (request: HttpRequest<unknown>, isPublicRequest = false) => {
-    const requestTimeoutMs = request.url.includes('/images') ? 7000 : 3500;
+    const requestTimeoutMs = request.url.includes('/images') ? 15000 : 10000;
     return next(request).pipe(
       timeout(requestTimeoutMs),
       tap(() => networkService.reportNetworkSuccess()),

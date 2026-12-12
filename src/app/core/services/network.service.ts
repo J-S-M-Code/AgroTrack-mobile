@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Network, ConnectionStatus } from '@capacitor/network';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -18,7 +19,12 @@ export class NetworkService implements OnDestroy {
     this.connectionTypeSubject.asObservable();
 
   private listenerHandle: { remove: () => Promise<void> } | null = null;
-  private windowOnlineHandler = () => this.updateStatus(true, 'unknown');
+  private recoveryTimer: ReturnType<typeof setInterval> | null = null;
+  private probeInFlight = false;
+  private windowOnlineHandler = () => {
+    this.updateStatus(true, 'unknown');
+    void this.probeBackendReachability();
+  };
   private windowOfflineHandler = () => this.updateStatus(false, 'none');
 
   constructor() {
@@ -37,10 +43,12 @@ export class NetworkService implements OnDestroy {
     if (this.onlineSubject.value) {
       this.onlineSubject.next(false);
     }
+    this.startRecoveryProbe();
   }
 
   reportNetworkSuccess(): void {
     this.hardwareConnected = true;
+    this.stopRecoveryProbe();
     if (!this.onlineSubject.value) {
       this.onlineSubject.next(true);
     }
@@ -57,12 +65,77 @@ export class NetworkService implements OnDestroy {
   async checkStatus(): Promise<boolean> {
     try {
       const status = await Network.getStatus();
-      this.updateStatus(status.connected, status.connectionType);
-      return status.connected;
+      this.hardwareConnected = status.connected;
+      if (!status.connected) {
+        this.updateStatus(false, status.connectionType);
+        return false;
+      }
+      if (!this.onlineSubject.value) {
+        return this.probeBackendReachability();
+      }
+      this.updateStatus(true, status.connectionType);
+      return true;
     } catch {
       const fallback = typeof navigator !== 'undefined' ? navigator.onLine : true;
-      this.updateStatus(fallback, fallback ? 'unknown' : 'none');
-      return fallback;
+      if (!fallback) {
+        this.updateStatus(false, 'none');
+        return false;
+      }
+      if (!this.onlineSubject.value) {
+        return this.probeBackendReachability();
+      }
+      this.updateStatus(true, 'unknown');
+      return true;
+    }
+  }
+
+  async probeBackendReachability(): Promise<boolean> {
+    if (this.probeInFlight || typeof fetch === 'undefined') {
+      return this.onlineSubject.value;
+    }
+    this.probeInFlight = true;
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => controller.abort(), 3000)
+      : null;
+
+    try {
+      const res = await fetch(`${environment.apiUrl}/auth/login`, {
+        method: 'OPTIONS',
+        cache: 'no-store',
+        signal: controller?.signal,
+      });
+      if (res && res.status > 0) {
+        this.reportNetworkSuccess();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+      this.probeInFlight = false;
+    }
+  }
+
+  private startRecoveryProbe(): void {
+    if (this.recoveryTimer !== null) return;
+    this.recoveryTimer = setInterval(() => {
+      if (this.onlineSubject.value) {
+        this.stopRecoveryProbe();
+        return;
+      }
+      if (this.hardwareConnected) {
+        void this.probeBackendReachability();
+      }
+    }, 4000);
+  }
+
+  private stopRecoveryProbe(): void {
+    if (this.recoveryTimer !== null) {
+      clearInterval(this.recoveryTimer);
+      this.recoveryTimer = null;
     }
   }
 
@@ -80,6 +153,9 @@ export class NetworkService implements OnDestroy {
         'networkStatusChange',
         (next: ConnectionStatus) => {
           this.updateStatus(next.connected, next.connectionType);
+          if (next.connected) {
+            void this.probeBackendReachability();
+          }
         }
       );
     } catch {
@@ -89,6 +165,9 @@ export class NetworkService implements OnDestroy {
 
   private updateStatus(connected: boolean, connectionType: string): void {
     this.hardwareConnected = connected;
+    if (!connected) {
+      this.stopRecoveryProbe();
+    }
     if (this.onlineSubject.value !== connected) {
       this.onlineSubject.next(connected);
     }
@@ -98,6 +177,7 @@ export class NetworkService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopRecoveryProbe();
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.windowOnlineHandler);
       window.removeEventListener('offline', this.windowOfflineHandler);
