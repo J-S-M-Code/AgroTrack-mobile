@@ -1,8 +1,8 @@
 {
   "name": "AgroTrack",
-  "version": "0.0.1",
-  "author": "Ionic Framework",
-  "homepage": "https://ionicframework.com/",
+  "version": "0.1",
+  "author": "Joaquin Suilar Murcia",
+  "homepage": "https://www.linkedin.com/in/joaquin-suilar-murcia/",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
